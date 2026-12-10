@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("/fonts/space_grotesk.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/plus_jakarta_sans.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains_mono.ttf") format("truetype");
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================================================
+   SEMLY Visual Identity Tokens — Warm Editorial Minimalism
+   Single .dark class controls theme switching.
+   ============================================================================ */
+:root {
+  color-scheme: light;
+  --color-bg-canvas: #f6f4ee;
+  --color-bg-subtle: #efede4;
+  --color-bg-sunken: #eae7dd;
+  --color-bg-surface: #fffefa;
+  --color-bg-raised: #ffffff;
+
+  --color-text-primary: #292b24;
+  --color-text-secondary: #55574e;
+  --color-text-muted: #6c6f64;
+  --color-text-on-accent: #ffffff;
+
+  --color-border-subtle: #e7e4d9;
+  --color-border-default: #d6d3c7;
+  --color-border-control: #8a887b;
+
+  --color-accent-solid: #52623b;
+  --color-accent-solid-hover: #43512f;
+  --color-accent-subtle: #e7ebdd;
+  --color-accent-text: #40502d;
+
+  --color-accent-secondary-text: #8a4f37;
+  --color-accent-secondary-subtle: #f4e9e2;
+
+  --color-success-text: #2f6548;
+  --color-success-bg: #e5f0e7;
+  --color-warning-text: #72520e;
+  --color-warning-bg: #f4ebd1;
+  --color-danger-text: #873d37;
+  --color-danger-bg: #f4e6e2;
+  --color-info-text: #345b70;
+  --color-info-bg: #e5eef1;
+  --color-neutral-status-text: #55574e;
+  --color-neutral-status-bg: #efede4;
+}
+
+.dark {
+  color-scheme: dark;
+  --color-bg-canvas: #191b16;
+  --color-bg-subtle: #20231c;
+  --color-bg-sunken: #171912;
+  --color-bg-surface: #24271f;
+  --color-bg-raised: #2c3027;
+
+  --color-text-primary: #f1efe5;
+  --color-text-secondary: #cbc9ba;
+  --color-text-muted: #a5a595;
+  --color-text-on-accent: #202719;
+
+  --color-border-subtle: #34372d;
+  --color-border-default: #42463a;
+  --color-border-control: #74796a;
+
+  --color-accent-solid: #b7c795;
+  --color-accent-solid-hover: #c5d2aa;
+  --color-accent-subtle: #333a2a;
+  --color-accent-text: #cbd8b0;
+
+  --color-accent-secondary-text: #d5a084;
+  --color-accent-secondary-subtle: #3b2c25;
+
+  --color-success-text: #a7cea8;
+  --color-success-bg: #293a2d;
+  --color-warning-text: #e8c778;
+  --color-warning-bg: #40351f;
+  --color-danger-text: #e4a09a;
+  --color-danger-bg: #422c2a;
+  --color-info-text: #a3c6d7;
+  --color-info-bg: #283a42;
+  --color-neutral-status-text: #cbc9ba;
+  --color-neutral-status-bg: #34372d;
+}
+
+@theme inline {
+  --font-display: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: var(--color-bg-canvas);
+  --color-subtle: var(--color-bg-subtle);
+  --color-sunken: var(--color-bg-sunken);
+  --color-surface: var(--color-bg-surface);
+  --color-raised: var(--color-bg-raised);
+
+  --color-ink: var(--color-text-primary);
+  --color-ink-secondary: var(--color-text-secondary);
+  --color-muted: var(--color-text-muted);
+  --color-on-accent: var(--color-text-on-accent);
+
+  --color-border-subtle: var(--color-border-subtle);
+  --color-border-default: var(--color-border-default);
+  --color-border-control: var(--color-border-control);
+
+  --color-accent: var(--color-accent-solid);
+  --color-accent-hover: var(--color-accent-solid-hover);
+  --color-accent-subtle: var(--color-accent-subtle);
+  --color-accent-text: var(--color-accent-text);
+
+  --color-clay: var(--color-accent-secondary-text);
+  --color-clay-subtle: var(--color-accent-secondary-subtle);
+
+  --color-success: var(--color-success-text);
+  --color-success-bg: var(--color-success-bg);
+  --color-warning: var(--color-warning-text);
+  --color-warning-bg: var(--color-warning-bg);
+  --color-danger: var(--color-danger-text);
+  --color-danger-bg: var(--color-danger-bg);
+  --color-info: var(--color-info-text);
+  --color-info-bg: var(--color-info-bg);
+  --color-neutral-status: var(--color-neutral-status-text);
+  --color-neutral-status-bg: var(--color-neutral-status-bg);
+}
+
+html,
+body {
+  background-color: var(--color-bg-canvas);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-data {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums-data {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Consistent accessible focus ring across all interactive elements */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent-solid);
+  outline-offset: 2px;
+}
+
+/* Native dialog backdrop */
+dialog::backdrop {
+  background-color: rgba(25, 27, 22, 0.52);
+}
+
+/* Theme switch transition suppression */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
+/* Reduced motion compliance */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

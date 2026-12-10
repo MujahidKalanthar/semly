@@ -1,0 +1,6 @@
+{
+  "name": "SEMLY",
+  "description": "Intelligent student attendance, AI timetable extraction, and college mess menu manager.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

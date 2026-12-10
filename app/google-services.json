@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "17983400252",
+    "project_id": "com-aistudio-semly-kqmxv-16fd7",
+    "storage_bucket": "com-aistudio-semly-kqmxv-16fd7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:17983400252:android:c8d7e35a3e1a5792fe1639",
+        "android_client_info": {
+          "package_name": "com.aistudio.semly.kqmxvp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCqDhnPoN_xn64KJHHq-r_kV_ppj8cmNTs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
