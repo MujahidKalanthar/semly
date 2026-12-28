@@ -7,6 +7,7 @@ import {
   MapPin,
   Plus,
 } from 'lucide-react';
+import { ContextualTip } from '@/components/ContextualTip';
 import {
   Badge,
   Button,
@@ -66,10 +67,10 @@ export function HomePage({ onNavigate }: { onNavigate: (tab: SemlyNavTab) => voi
   ).length;
 
   const subjectSummaries = subjects.map((sub) =>
-    calculateSubjectAttendance(sub, attendanceRecords, defaultThreshold)
+    calculateSubjectAttendance(sub, attendanceRecords, defaultThreshold, timetableEntries)
   );
   const attentionSubjects = subjectSummaries.filter(
-    (s) => s.health === 'CRITICAL' || s.health === 'AT_RISK'
+    (s) => !s.isExempt && (s.health === 'CRITICAL' || s.health === 'AT_RISK')
   );
 
   const upcomingExceptions = calendarEvents
@@ -96,7 +97,7 @@ export function HomePage({ onNavigate }: { onNavigate: (tab: SemlyNavTab) => voi
             {getGreeting()}, {firstName}
           </h1>
           <p className="mt-1 text-sm text-ink-secondary">
-            {[profile?.department, profile?.currentSemester, profile?.section]
+            {[profile?.academicYear, profile?.currentSemester, profile?.department, profile?.section]
               .filter(Boolean)
               .join(' · ') || 'Your daily academic and mess planner'}
           </p>
@@ -122,6 +123,12 @@ export function HomePage({ onNavigate }: { onNavigate: (tab: SemlyNavTab) => voi
           </Button>
         </div>
       </header>
+
+      <ContextualTip
+        id="dashboard"
+        title="Welcome to your daily overview"
+        body="See today's classes, attendance status, upcoming calendar events, and mess menu in one place. Use Daily Check-in each evening to stay on top of attendance."
+      />
 
       {/* Dominant Today Summary + Secondary Signals */}
       <div className="grid gap-6 lg:grid-cols-12">
@@ -224,7 +231,11 @@ export function HomePage({ onNavigate }: { onNavigate: (tab: SemlyNavTab) => voi
               </Badge>
             </div>
 
-            {attentionSubjects.length > 0 ? (
+            {attendanceRecords.length === 0 ? (
+              <p className="mt-3 text-sm text-muted">
+                No attendance records logged yet. Start with Daily Check-in once you add your classes.
+              </p>
+            ) : attentionSubjects.length > 0 ? (
               <ul className="mt-3 space-y-2">
                 {attentionSubjects.slice(0, 3).map((s) => (
                   <li

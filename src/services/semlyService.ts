@@ -190,18 +190,22 @@ export class SemlyService {
     const versions = await this.storage.listTimetableVersions();
     const nextNum = versions.reduce((max, v) => Math.max(max, v.versionNumber), 0) + 1;
     const now = Date.now();
-    await Promise.all(
-      versions
-        .filter((v) => v.isActive)
-        .map((v) => this.storage.upsertTimetableVersion({ ...v, isActive: false, updatedAt: now }))
-    );
+    const isFutureVersion = effectiveFromDateKey > todayDateKey();
+
+    if (!isFutureVersion) {
+      await Promise.all(
+        versions
+          .filter((v) => v.isActive)
+          .map((v) => this.storage.upsertTimetableVersion({ ...v, isActive: false, updatedAt: now }))
+      );
+    }
 
     const newVersion: TimetableVersion = {
       id: `tt_v${nextNum}`,
       versionNumber: nextNum,
       label: label.trim() || `Timetable v${nextNum}`,
       effectiveFromDateKey,
-      isActive: true,
+      isActive: !isFutureVersion,
       sourceDocumentId: null,
       createdAt: now,
       updatedAt: now,
@@ -248,6 +252,7 @@ export class SemlyService {
     attendanceTaken: boolean;
     credited: boolean;
     weight?: number;
+    attendanceCategory?: AttendanceRecord['attendanceCategory'];
     notes?: string;
   }): Promise<AttendanceRecord> {
     const id = `rec_${params.dateKey}_${params.sessionId}`;
@@ -280,6 +285,7 @@ export class SemlyService {
       attendanceTaken: params.attendanceTaken,
       credited: params.credited,
       weight: Math.max(1, params.weight ?? existing?.weight ?? 1),
+      attendanceCategory: params.attendanceCategory ?? existing?.attendanceCategory,
       notes: params.notes ?? '',
       historySummary,
       auditTrail: nextTrail,

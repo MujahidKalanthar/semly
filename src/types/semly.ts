@@ -42,9 +42,16 @@ export interface StudentProfile {
   updatedAt: number;
 }
 
+export type NotificationMode = 'MORNING_DIGEST' | 'INDIVIDUAL_REMINDERS';
+
 export interface UserPreferences {
   id: string; // 'default'
   themeMode: ThemeMode;
+  notificationMode?: NotificationMode;
+  morningDigestHour?: number;
+  morningDigestMinute?: number;
+  classLeadMinutes?: number;
+  notificationsSilent?: boolean;
   dailyCheckInEnabled: boolean;
   dailyCheckInHour: number;
   dailyCheckInMinute: number;
@@ -66,6 +73,7 @@ export interface AcademicSubject {
   instructor: string;
   defaultRoom: string;
   targetAttendancePercent: number;
+  attendanceExempt?: boolean;
   colorIndex: number;
   updatedAt: number;
 }
@@ -109,6 +117,8 @@ export interface AttendanceAuditEntry {
   note?: string;
 }
 
+export type AttendanceCategory = 'THEORY' | 'LAB';
+
 export interface AttendanceRecord {
   id: string;
   sessionId: string;
@@ -119,6 +129,7 @@ export interface AttendanceRecord {
   attendanceTaken: boolean;
   credited: boolean;
   weight?: number; // Attendance periods/units for this session (default 1)
+  attendanceCategory?: AttendanceCategory;
   notes?: string;
   historySummary?: string;
   auditTrail?: AttendanceAuditEntry[];

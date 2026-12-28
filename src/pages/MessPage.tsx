@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Bell, Clock, Heart, Pencil, Plus, Utensils, X } from 'lucide-react';
+import { ContextualTip } from '@/components/ContextualTip';
 import {
   Badge,
   Button,
@@ -163,6 +164,12 @@ export function MessPage() {
           })}
         </div>
       </div>
+
+      <ContextualTip
+        id="mess"
+        title="Personalise your mess menu"
+        body="Browse today's and weekly meals or upload your hostel menu. Found something you love? Tap the heart to save it to your favourites for upcoming alerts."
+      />
 
       {/* Upcoming Favourite Dish Alert Strip */}
       {subTab === 'menu' && upcomingMatches.length > 0 && (

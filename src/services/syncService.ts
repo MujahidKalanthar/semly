@@ -104,6 +104,11 @@ function mapPrefsToRow(userId: string, p: UserPreferences) {
   return {
     user_id: userId,
     theme_mode: p.themeMode,
+    notification_mode: p.notificationMode ?? 'MORNING_DIGEST',
+    morning_digest_hour: p.morningDigestHour ?? 7,
+    morning_digest_minute: p.morningDigestMinute ?? 30,
+    class_lead_minutes: p.classLeadMinutes ?? 10,
+    notifications_silent: p.notificationsSilent ?? true,
     daily_checkin_enabled: p.dailyCheckInEnabled,
     daily_checkin_hour: p.dailyCheckInHour,
     daily_checkin_minute: p.dailyCheckInMinute,
@@ -123,6 +128,12 @@ function mapRowToPrefs(row: Record<string, unknown>): UserPreferences {
   return {
     id: 'default',
     themeMode: (row.theme_mode as UserPreferences['themeMode']) ?? 'system',
+    notificationMode:
+      (row.notification_mode as UserPreferences['notificationMode']) ?? 'MORNING_DIGEST',
+    morningDigestHour: Number(row.morning_digest_hour ?? 7),
+    morningDigestMinute: Number(row.morning_digest_minute ?? 30),
+    classLeadMinutes: Number(row.class_lead_minutes ?? 10),
+    notificationsSilent: Boolean(row.notifications_silent ?? true),
     dailyCheckInEnabled: Boolean(row.daily_checkin_enabled ?? true),
     dailyCheckInHour: Number(row.daily_checkin_hour ?? 19),
     dailyCheckInMinute: Number(row.daily_checkin_minute ?? 30),
@@ -147,6 +158,7 @@ function mapSubjectToRow(userId: string, s: AcademicSubject) {
     instructor: s.instructor,
     default_room: s.defaultRoom,
     target_attendance_percent: s.targetAttendancePercent,
+    attendance_exempt: Boolean(s.attendanceExempt),
     color_index: s.colorIndex,
     updated_at_ms: s.updatedAt,
   };
@@ -160,6 +172,7 @@ function mapRowToSubject(row: Record<string, unknown>): AcademicSubject {
     instructor: String(row.instructor ?? ''),
     defaultRoom: String(row.default_room ?? ''),
     targetAttendancePercent: Number(row.target_attendance_percent ?? 75),
+    attendanceExempt: Boolean(row.attendance_exempt ?? false),
     colorIndex: Number(row.color_index ?? 0),
     updatedAt: Number(row.updated_at_ms ?? Date.now()),
   };
@@ -249,6 +262,7 @@ function mapAttendanceToRow(userId: string, r: AttendanceRecord) {
     attendance_taken: r.attendanceTaken,
     credited: r.credited,
     weight: Math.max(1, r.weight ?? 1),
+    attendance_category: r.attendanceCategory ?? null,
     notes: r.notes ?? '',
     history_summary: r.historySummary ?? '',
     audit_trail: r.auditTrail ?? [],
@@ -267,6 +281,10 @@ function mapRowToAttendance(row: Record<string, unknown>): AttendanceRecord {
     attendanceTaken: Boolean(row.attendance_taken),
     credited: Boolean(row.credited),
     weight: Number(row.weight ?? 1),
+    attendanceCategory:
+      row.attendance_category === 'LAB' || row.attendance_category === 'THEORY'
+        ? row.attendance_category
+        : undefined,
     notes: String(row.notes ?? ''),
     historySummary: String(row.history_summary ?? ''),
     auditTrail: Array.isArray(row.audit_trail)

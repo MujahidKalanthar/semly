@@ -11,6 +11,9 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { AuthModal } from '@/components/AuthModal';
+import { ContextualTip } from '@/components/ContextualTip';
+import { DocumentPreviewViewer } from '@/components/DocumentPreviewViewer';
 import {
   Badge,
   Button,
@@ -18,12 +21,13 @@ import {
   EmptyState,
   InputField,
   SectionHeader,
+  SelectField,
 } from '@/components/ui/Primitives';
 import { useSemlyStore } from '@/hooks/useSemlyStore';
 import { extractMessMenuWithAi } from '@/services/aiClient';
 import { validateMessMeals, type ExtractedMealDraft } from '@/services/aiValidation';
 import { validateSupportedDocument } from '@/services/documentPrep';
-import type { LocalDocumentMetadata } from '@/types/semly';
+import type { LocalDocumentMetadata, MealCategory } from '@/types/semly';
 import { dayName, formatBytes } from '@/utils/date';
 
 type MessStep =
@@ -54,6 +58,8 @@ function timeToMins(val: string): number {
 export function MessAiWorkflow({ onSaved }: { onSaved: () => void }) {
   const {
     profile,
+    authUser,
+    supabaseConfigured,
     documents,
     uploadLocalDocument,
     deleteLocalDocument,
@@ -62,6 +68,10 @@ export function MessAiWorkflow({ onSaved }: { onSaved: () => void }) {
     confirmExtractedMessMenu,
     showToast,
   } = useSemlyStore();
+
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [pendingAuthDoc, setPendingAuthDoc] = useState<LocalDocumentMetadata | null>(null);
+  const [mobileReviewTab, setMobileReviewTab] = useState<'original' | 'extracted'>('extracted');
 
   const [step, setStep] = useState<MessStep>({ kind: 'idle' });
   const [newDishInputs, setNewDishInputs] = useState<Record<number, string>>({});
@@ -88,7 +98,13 @@ export function MessAiWorkflow({ onSaved }: { onSaved: () => void }) {
     }
   };
 
-  const runExtraction = async (doc: LocalDocumentMetadata) => {
+  const runExtraction = async (doc: LocalDocumentMetadata, bypassAuthCheck = false) => {
+    if (supabaseConfigured && !authUser && !bypassAuthCheck) {
+      setPendingAuthDoc(doc);
+      setAuthModalOpen(true);
+      return;
+    }
+
     setStep({ kind: 'analyzing', doc });
     try {
       const blob = await getDocumentBlob(doc.id);
@@ -142,6 +158,33 @@ export function MessAiWorkflow({ onSaved }: { onSaved: () => void }) {
       items: [...meal.items, { name: dish, isSpecial: false, isVeg: true }],
     });
     setNewDishInputs((prev) => ({ ...prev, [mealIdx]: '' }));
+  };
+
+  const addMealSlot = () => {
+    if (step.kind !== 'preview') return;
+    setStep({
+      ...step,
+      meals: [
+        ...step.meals,
+        {
+          dayOfWeek: 1,
+          category: 'BREAKFAST',
+          startTimeMinutes: 7 * 60 + 30,
+          endTimeMinutes: 9 * 60 + 30,
+          isUncertain: false,
+          notes: '',
+          items: [],
+        },
+      ],
+    });
+  };
+
+  const removeMealSlot = (mealIdx: number) => {
+    if (step.kind !== 'preview') return;
+    setStep({
+      ...step,
+      meals: step.meals.filter((_, i) => i !== mealIdx),
+    });
   };
 
   const handleConfirm = async () => {
@@ -268,72 +311,155 @@ export function MessAiWorkflow({ onSaved }: { onSaved: () => void }) {
             );
           })()}
 
-          <div className="max-h-96 space-y-3 overflow-y-auto pr-1">
-            {step.meals.map((meal, idx) => (
-              <div
-                key={`${meal.dayOfWeek}-${meal.category}-${idx}`}
-                className="space-y-3 rounded-[10px] border border-border-subtle bg-subtle/40 p-3.5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="font-display text-sm font-semibold text-ink">
-                    {dayName(meal.dayOfWeek)} · {meal.category}
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <InputField
-                      label="Start"
-                      type="time"
-                      value={minsToTime(meal.startTimeMinutes)}
-                      onChange={(e) =>
-                        updateMeal(idx, { startTimeMinutes: timeToMins(e.target.value) })
-                      }
-                    />
-                    <InputField
-                      label="End"
-                      type="time"
-                      value={minsToTime(meal.endTimeMinutes)}
-                      onChange={(e) =>
-                        updateMeal(idx, { endTimeMinutes: timeToMins(e.target.value) })
-                      }
-                    />
-                  </div>
-                </div>
+          <ContextualTip
+            id="messReview"
+            title="Verify against your original menu"
+            body="Zoom into the uploaded menu image and compare each day and meal category. Add missing dishes, fix timings, or remove incorrect items before saving."
+          />
 
-                <div className="flex flex-wrap gap-1.5">
-                  {meal.items.map((item) => (
-                    <span
-                      key={item.name}
-                      className="inline-flex items-center gap-1 rounded-[6px] border border-border-subtle bg-surface px-2.5 py-1 text-xs text-ink"
-                    >
-                      {item.name}
-                      <button
-                        type="button"
-                        onClick={() => removeDish(idx, item.name)}
-                        aria-label={`Remove ${item.name}`}
-                        className="text-muted hover:text-danger"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
+          {/* Mobile view switcher */}
+          <div className="grid grid-cols-2 gap-1.5 rounded-[10px] bg-subtle p-1 lg:hidden">
+            <button
+              type="button"
+              aria-pressed={mobileReviewTab === 'original'}
+              onClick={() => setMobileReviewTab('original')}
+              className={`min-h-[38px] rounded-[8px] text-[13px] font-medium ${
+                mobileReviewTab === 'original' ? 'bg-surface text-ink shadow-xs' : 'text-ink-secondary'
+              }`}
+            >
+              Original Menu
+            </button>
+            <button
+              type="button"
+              aria-pressed={mobileReviewTab === 'extracted'}
+              onClick={() => setMobileReviewTab('extracted')}
+              className={`min-h-[38px] rounded-[8px] text-[13px] font-medium ${
+                mobileReviewTab === 'extracted' ? 'bg-surface text-ink shadow-xs' : 'text-ink-secondary'
+              }`}
+            >
+              Extracted ({step.meals.length})
+            </button>
+          </div>
 
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    aria-label={`Add dish to ${dayName(meal.dayOfWeek)} ${meal.category}`}
-                    value={newDishInputs[idx] ?? ''}
-                    onChange={(e) =>
-                      setNewDishInputs((prev) => ({ ...prev, [idx]: e.target.value }))
-                    }
-                    placeholder="Add dish..."
-                    className="min-h-[38px] flex-1 rounded-[8px] border border-border-control bg-sunken px-2.5 py-1 text-base text-ink sm:text-xs"
-                  />
-                  <Button size="sm" variant="outline" onClick={() => addDish(idx)}>
-                    <Plus className="h-3.5 w-3.5" /> Add
-                  </Button>
-                </div>
+          <div className="grid gap-5 lg:grid-cols-12">
+            <div className={`${mobileReviewTab === 'original' ? 'block' : 'hidden'} lg:col-span-5 lg:block`}>
+              <DocumentPreviewViewer doc={step.doc} label="Original Menu" />
+            </div>
+
+            <div
+              className={`space-y-3 ${mobileReviewTab === 'extracted' ? 'block' : 'hidden'} lg:col-span-7 lg:block`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold uppercase tracking-[0.05em] text-muted">
+                  Extracted Meals ({step.meals.length})
+                </span>
+                <Button size="sm" variant="outline" onClick={addMealSlot}>
+                  <Plus className="h-3.5 w-3.5" /> Add Meal
+                </Button>
               </div>
-            ))}
+
+              <div className="max-h-[32rem] space-y-3 overflow-y-auto pr-1">
+                {step.meals.map((meal, idx) => (
+                  <div
+                    key={idx}
+                    className={`space-y-3 rounded-[10px] border p-3.5 ${
+                      meal.isUncertain
+                        ? 'border-warning/40 bg-warning-bg/30'
+                        : 'border-border-subtle bg-subtle/40'
+                    }`}
+                  >
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      <SelectField
+                        label="Day"
+                        value={meal.dayOfWeek}
+                        onChange={(e) => updateMeal(idx, { dayOfWeek: Number(e.target.value) })}
+                      >
+                        {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+                          <option key={d} value={d}>
+                            {dayName(d, true)}
+                          </option>
+                        ))}
+                      </SelectField>
+                      <SelectField
+                        label="Meal"
+                        value={meal.category}
+                        onChange={(e) =>
+                          updateMeal(idx, { category: e.target.value as MealCategory })
+                        }
+                      >
+                        <option value="BREAKFAST">Breakfast</option>
+                        <option value="LUNCH">Lunch</option>
+                        <option value="SNACKS">Snacks</option>
+                        <option value="DINNER">Dinner</option>
+                      </SelectField>
+                      <InputField
+                        label="Start"
+                        type="time"
+                        value={minsToTime(meal.startTimeMinutes)}
+                        onChange={(e) =>
+                          updateMeal(idx, { startTimeMinutes: timeToMins(e.target.value) })
+                        }
+                      />
+                      <div className="flex items-end gap-1">
+                        <div className="min-w-0 flex-1">
+                          <InputField
+                            label="End"
+                            type="time"
+                            value={minsToTime(meal.endTimeMinutes)}
+                            onChange={(e) =>
+                              updateMeal(idx, { endTimeMinutes: timeToMins(e.target.value) })
+                            }
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${dayName(meal.dayOfWeek)} ${meal.category}`}
+                          onClick={() => removeMealSlot(idx)}
+                          className="mb-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] text-muted hover:bg-danger-bg hover:text-danger"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {meal.items.map((item) => (
+                        <span
+                          key={item.name}
+                          className="inline-flex items-center gap-1 rounded-[6px] border border-border-subtle bg-surface px-2.5 py-1 text-xs text-ink"
+                        >
+                          {item.name}
+                          <button
+                            type="button"
+                            onClick={() => removeDish(idx, item.name)}
+                            aria-label={`Remove ${item.name}`}
+                            className="text-muted hover:text-danger"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        aria-label={`Add dish to ${dayName(meal.dayOfWeek)} ${meal.category}`}
+                        value={newDishInputs[idx] ?? ''}
+                        onChange={(e) =>
+                          setNewDishInputs((prev) => ({ ...prev, [idx]: e.target.value }))
+                        }
+                        placeholder="Add dish..."
+                        className="min-h-[38px] flex-1 rounded-[8px] border border-border-control bg-sunken px-2.5 py-1 text-base text-ink sm:text-xs"
+                      />
+                      <Button size="sm" variant="outline" onClick={() => addDish(idx)}>
+                        <Plus className="h-3.5 w-3.5" /> Add
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
 
           <div className="flex flex-wrap justify-between gap-2 border-t border-border-subtle pt-4">
@@ -394,6 +520,21 @@ export function MessAiWorkflow({ onSaved }: { onSaved: () => void }) {
           ))}
         </div>
       )}
+      <AuthModal
+        open={authModalOpen}
+        onClose={() => {
+          setAuthModalOpen(false);
+          setPendingAuthDoc(null);
+        }}
+        contextMessage="Sign in or create an account to extract your mess menu with AI. Your file stays saved on this device."
+        onAuthenticated={() => {
+          const docToRun = pendingAuthDoc;
+          setPendingAuthDoc(null);
+          if (docToRun) {
+            void runExtraction(docToRun, true);
+          }
+        }}
+      />
     </div>
   );
 }

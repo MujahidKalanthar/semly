@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  activeVersionForDate,
   buildDailyScheduleAndCheckIn,
   calculateSubjectAttendance,
   findIncompleteCheckInDays,
@@ -226,5 +227,130 @@ describe('Deterministic Attendance Engine', () => {
     });
     // 20261208 has the special class unlogged; 20261207 was a holiday so excluded
     expect(incomplete.map((d) => d.dateKey)).toEqual([20261208]);
+  });
+
+  it('keeps existing timetable active until a future-dated version reaches its effective date', () => {
+    const versions: TimetableVersion[] = [
+      {
+        id: 'tt_v1',
+        versionNumber: 1,
+        label: 'Dec Timetable',
+        effectiveFromDateKey: 20261201,
+        isActive: true,
+        createdAt: 1,
+        updatedAt: 1,
+      },
+      {
+        id: 'tt_v2',
+        versionNumber: 2,
+        label: 'Jan Timetable',
+        effectiveFromDateKey: 20270101,
+        isActive: false,
+        createdAt: 2,
+        updatedAt: 2,
+      },
+    ];
+
+    expect(activeVersionForDate(versions, 20261231)?.id).toBe('tt_v1');
+    expect(activeVersionForDate(versions, 20270101)?.id).toBe('tt_v2');
+  });
+
+  it('tracks theory and laboratory attendance independently and respects attendance exemption', () => {
+    const entries: TimetableEntry[] = [
+      {
+        id: 'lec_1',
+        timetableVersionId: 'tt_v1',
+        subjectId: 'sub_dsp',
+        dayOfWeek: 1,
+        startTimeMinutes: 540,
+        endTimeMinutes: 600,
+        sessionType: 'LECTURE',
+        room: 'LH-204',
+        attendanceWeight: 1,
+        updatedAt: 1,
+      },
+      {
+        id: 'lab_1',
+        timetableVersionId: 'tt_v1',
+        subjectId: 'sub_dsp',
+        dayOfWeek: 2,
+        startTimeMinutes: 840,
+        endTimeMinutes: 960,
+        sessionType: 'LAB',
+        room: 'Lab-2',
+        attendanceWeight: 1,
+        updatedAt: 1,
+      },
+    ];
+    const records: AttendanceRecord[] = [
+      // Theory: 18/20 = 90%
+      {
+        id: 't1',
+        sessionId: 'lec_1',
+        subjectId: 'sub_dsp',
+        dateKey: 20261201,
+        status: 'ATTENDED',
+        physicallyAttended: true,
+        attendanceTaken: true,
+        credited: true,
+        weight: 18,
+        updatedAt: 1,
+      },
+      {
+        id: 't2',
+        sessionId: 'lec_1',
+        subjectId: 'sub_dsp',
+        dateKey: 20261202,
+        status: 'MISSED',
+        physicallyAttended: false,
+        attendanceTaken: true,
+        credited: false,
+        weight: 2,
+        updatedAt: 1,
+      },
+      // Lab: 3/5 = 60%
+      {
+        id: 'l1',
+        sessionId: 'lab_1',
+        subjectId: 'sub_dsp',
+        dateKey: 20261203,
+        status: 'ATTENDED',
+        physicallyAttended: true,
+        attendanceTaken: true,
+        credited: true,
+        weight: 3,
+        updatedAt: 1,
+      },
+      {
+        id: 'l2',
+        sessionId: 'lab_1',
+        subjectId: 'sub_dsp',
+        dateKey: 20261204,
+        status: 'MISSED',
+        physicallyAttended: false,
+        attendanceTaken: true,
+        credited: false,
+        weight: 2,
+        updatedAt: 1,
+      },
+    ];
+
+    const summary = calculateSubjectAttendance(dspSubject, records, 75, entries);
+    expect(summary.hasLabComponent).toBe(true);
+    expect(summary.theory.percentage).toBeCloseTo(90);
+    expect(summary.theory.health).toBe('SAFE');
+    expect(summary.lab?.percentage).toBeCloseTo(60);
+    expect(summary.lab?.health).toBe('CRITICAL');
+    // Overall subject health reflects the lab shortage
+    expect(summary.health).toBe('CRITICAL');
+
+    const exemptSummary = calculateSubjectAttendance(
+      { ...dspSubject, attendanceExempt: true },
+      records,
+      75,
+      entries
+    );
+    expect(exemptSummary.isExempt).toBe(true);
+    expect(exemptSummary.health).toBe('EXEMPT');
   });
 });

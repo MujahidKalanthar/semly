@@ -8,6 +8,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { ContextualTip } from '@/components/ContextualTip';
 import {
   Badge,
   Button,
@@ -54,6 +55,7 @@ export function AcademicPage() {
   const {
     subjects,
     activeVersion,
+    upcomingVersion,
     timetableEntries,
     calendarEvents,
     saveSubject,
@@ -93,6 +95,7 @@ export function AcademicPage() {
   const [subInstructor, setSubInstructor] = useState('');
   const [subRoom, setSubRoom] = useState('');
   const [subThreshold, setSubThreshold] = useState(75);
+  const [subExempt, setSubExempt] = useState(false);
 
   // Calendar event modal state
   const [eventModalOpen, setEventModalOpen] = useState(false);
@@ -188,6 +191,7 @@ export function AcademicPage() {
     setSubInstructor('');
     setSubRoom('');
     setSubThreshold(75);
+    setSubExempt(false);
     setSubjectModalOpen(true);
   };
 
@@ -198,6 +202,7 @@ export function AcademicPage() {
     setSubInstructor(sub.instructor);
     setSubRoom(sub.defaultRoom);
     setSubThreshold(sub.targetAttendancePercent);
+    setSubExempt(Boolean(sub.attendanceExempt));
     setSubjectModalOpen(true);
   };
 
@@ -211,6 +216,7 @@ export function AcademicPage() {
       instructor: subInstructor.trim() || 'TBA',
       defaultRoom: subRoom.trim() || 'TBA',
       targetAttendancePercent: subThreshold,
+      attendanceExempt: subExempt,
       colorIndex: editingSubject?.colorIndex ?? subjects.length % 6,
     });
     setSubjectModalOpen(false);
@@ -263,6 +269,12 @@ export function AcademicPage() {
               ? `${activeVersion.label} (v${activeVersion.versionNumber}) · Effective ${formatDateKey(activeVersion.effectiveFromDateKey)}`
               : 'Manage your timetable, subjects, and academic calendar'}
           </p>
+          {upcomingVersion && (
+            <p className="mt-1 text-xs font-medium text-accent-text">
+              Upcoming timetable: {upcomingVersion.label} (v{upcomingVersion.versionNumber}) starts{' '}
+              {formatDateKey(upcomingVersion.effectiveFromDateKey)}
+            </p>
+          )}
         </div>
 
         <div
@@ -299,6 +311,11 @@ export function AcademicPage() {
       </div>
 
       {/* SCHEDULE TAB */}
+      <ContextualTip
+        id="academic"
+        title="Setting up your timetable"
+        body="Upload your timetable under Upload to extract classes automatically, or add subjects and sessions manually. Revisions support effective dates so past attendance stays accurate."
+      />
       {subTab === 'schedule' && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -557,7 +574,11 @@ export function AcademicPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-medium text-ink">{sub.name}</span>
                           <span className="font-mono-data text-xs text-muted">{sub.code}</span>
-                          <Badge tone="neutral">Target {sub.targetAttendancePercent}%</Badge>
+                          {sub.attendanceExempt ? (
+                            <Badge tone="neutral">Attendance Exempt</Badge>
+                          ) : (
+                            <Badge tone="neutral">Target {sub.targetAttendancePercent}%</Badge>
+                          )}
                         </div>
                         <div className="mt-0.5 text-xs text-muted">
                           {sub.instructor} · {sub.defaultRoom}
@@ -799,8 +820,31 @@ export function AcademicPage() {
             type="number"
             min={50}
             max={100}
+            disabled={subExempt}
             value={subThreshold}
             onChange={(e) => setSubThreshold(Number(e.target.value))}
+          />
+          <label className="flex min-h-[40px] cursor-pointer items-start gap-2.5 rounded-[10px] border border-border-subtle bg-subtle/50 p-3 text-sm">
+            <input
+              type="checkbox"
+              checked={subExempt}
+              onChange={(e) => setSubExempt(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[var(--color-accent-solid)]"
+            />
+            <span>
+              <span className="block font-medium text-ink">
+                Exempt from attendance tracking
+              </span>
+              <span className="block text-xs text-muted">
+                Stays on your timetable, but excluded from 75% warnings and compliance stats. Past
+                records are preserved.
+              </span>
+            </span>
+          </label>
+          <ContextualTip
+            id="attendanceExemption"
+            title="Optional attendance exemption"
+            body="If a professor does not enforce attendance for a course, mark it exempt here. You can re-enable tracking anytime without losing history."
           />
           <div className="flex justify-end gap-2 border-t border-border-subtle pt-4">
             <Button type="button" variant="outline" onClick={() => setSubjectModalOpen(false)}>

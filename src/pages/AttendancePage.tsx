@@ -10,6 +10,7 @@ import {
   History,
   XCircle,
 } from 'lucide-react';
+import { ContextualTip } from '@/components/ContextualTip';
 import {
   Badge,
   Button,
@@ -73,11 +74,11 @@ export function AttendancePage() {
   });
 
   const summaries = subjects.map((s) =>
-    calculateSubjectAttendance(s, attendanceRecords, defaultThreshold)
+    calculateSubjectAttendance(s, attendanceRecords, defaultThreshold, timetableEntries)
   );
 
   const selectedSummary = selectedSubject
-    ? calculateSubjectAttendance(selectedSubject, attendanceRecords, defaultThreshold)
+    ? calculateSubjectAttendance(selectedSubject, attendanceRecords, defaultThreshold, timetableEntries)
     : null;
   const selectedRecords = selectedSubject
     ? attendanceRecords.filter((r) => r.subjectId === selectedSubject.id)
@@ -100,6 +101,7 @@ export function AttendancePage() {
       attendanceTaken,
       credited,
       weight: item.attendanceWeight,
+      attendanceCategory: item.sessionTypeLabel.toUpperCase() === 'LAB' ? 'LAB' : 'THEORY',
     });
   };
 
@@ -165,6 +167,12 @@ export function AttendancePage() {
           />
         </div>
       </div>
+
+      <ContextualTip
+        id="attendance"
+        title="How SEMLY tracks attendance"
+        body="Check in each day by marking whether you attended and whether institutional attendance was recorded. Physical attendance and institutionally credited attendance are tracked separately."
+      />
 
       {/* Incomplete / Late Check-ins Banner */}
       {incompleteDays.length > 0 && (
@@ -368,7 +376,13 @@ export function AttendancePage() {
       <section className="space-y-3">
         <SectionHeader
           title="Subject-Wise Eligibility"
-          subtitle="Calculated independently per subject using institutional credited units."
+          subtitle="Theory (lectures/tutorials) and Laboratory classes are calculated independently."
+        />
+
+        <ContextualTip
+          id="separateLabAttendance"
+          title="Theory & Lab tracked separately"
+          body="When a subject has both lectures/tutorials and labs, SEMLY tracks each category independently against your 75% target so a lab shortage is never hidden."
         />
 
         {summaries.length === 0 ? (
@@ -382,13 +396,15 @@ export function AttendancePage() {
             {summaries.map((s) => {
               const pct = s.percentage !== null ? Number(s.percentage.toFixed(1)) : null;
               const tone =
-                s.health === 'SAFE'
-                  ? 'success'
-                  : s.health === 'AT_RISK'
-                    ? 'warning'
-                    : s.health === 'CRITICAL'
-                      ? 'danger'
-                      : 'neutral';
+                s.isExempt
+                  ? 'neutral'
+                  : s.health === 'SAFE'
+                    ? 'success'
+                    : s.health === 'AT_RISK'
+                      ? 'warning'
+                      : s.health === 'CRITICAL'
+                        ? 'danger'
+                        : 'neutral';
               const accent =
                 SUBJECT_ACCENT_HEX[s.subject.colorIndex % SUBJECT_ACCENT_HEX.length];
 
@@ -411,53 +427,108 @@ export function AttendancePage() {
                         </div>
                       </div>
                       <Badge tone={tone} className="font-mono-data shrink-0 tabular-nums-data">
-                        {pct !== null ? `${pct}%` : 'No data'}
+                        {s.isExempt ? 'Exempt' : pct !== null ? `${pct}%` : 'No data'}
                       </Badge>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2 rounded-[10px] bg-subtle/70 px-3 py-2 text-xs">
-                      <div>
-                        <div className="text-muted">Credited</div>
-                        <div className="font-mono-data font-semibold text-ink tabular-nums-data">
-                          {s.creditedUnits}/{s.conductedUnits}
+                    {s.isExempt ? (
+                      <p className="rounded-[10px] bg-subtle/70 px-3 py-2 text-xs text-muted">
+                        Attendance tracking is disabled for this subject. It remains on your
+                        timetable without 75% compliance warnings.
+                      </p>
+                    ) : s.hasLabComponent && s.lab ? (
+                      <div className="space-y-2 rounded-[10px] bg-subtle/70 px-3 py-2.5 text-xs">
+                        {[
+                          { label: 'Theory', stats: s.theory },
+                          { label: 'Laboratory', stats: s.lab },
+                        ].map(({ label, stats }) => {
+                          const catPct =
+                            stats.percentage !== null
+                              ? `${stats.percentage.toFixed(1)}%`
+                              : 'No data';
+                          const catTone =
+                            stats.health === 'SAFE'
+                              ? 'success'
+                              : stats.health === 'AT_RISK'
+                                ? 'warning'
+                                : stats.health === 'CRITICAL'
+                                  ? 'danger'
+                                  : 'neutral';
+                          return (
+                            <div
+                              key={label}
+                              className="flex items-center justify-between gap-2"
+                            >
+                              <div className="min-w-0">
+                                <span className="font-medium text-ink">{label}:</span>{' '}
+                                <span className="font-mono-data text-ink-secondary tabular-nums-data">
+                                  {stats.creditedUnits}/{stats.conductedUnits}
+                                </span>
+                                <span className="ml-1.5 text-muted">
+                                  (phys {stats.physicallyAttendedUnits})
+                                </span>
+                              </div>
+                              <Badge tone={catTone} className="font-mono-data tabular-nums-data">
+                                {catPct}
+                                {stats.health === 'CRITICAL'
+                                  ? ` · Need ${stats.classesNeededForThreshold}`
+                                  : stats.health === 'SAFE'
+                                    ? ' · Compliant'
+                                    : ''}
+                              </Badge>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-3 gap-2 rounded-[10px] bg-subtle/70 px-3 py-2 text-xs">
+                        <div>
+                          <div className="text-muted">Credited</div>
+                          <div className="font-mono-data font-semibold text-ink tabular-nums-data">
+                            {s.theory.creditedUnits}/{s.theory.conductedUnits}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-muted">Physical</div>
+                          <div className="font-mono-data font-semibold text-ink tabular-nums-data">
+                            {s.theory.physicallyAttendedUnits}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-muted">
+                            {s.theory.health === 'CRITICAL' ? 'Needed' : 'Can miss'}
+                          </div>
+                          <div
+                            className={`font-mono-data font-semibold tabular-nums-data ${
+                              s.theory.health === 'CRITICAL' ? 'text-danger' : 'text-success'
+                            }`}
+                          >
+                            {s.theory.health === 'CRITICAL'
+                              ? s.theory.classesNeededForThreshold
+                              : s.theory.classesCanMissSafely}
+                          </div>
                         </div>
                       </div>
-                      <div>
-                        <div className="text-muted">Physical</div>
-                        <div className="font-mono-data font-semibold text-ink tabular-nums-data">
-                          {s.physicallyAttendedUnits}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-muted">
-                          {s.health === 'CRITICAL' ? 'Needed' : 'Can miss'}
-                        </div>
-                        <div
-                          className={`font-mono-data font-semibold tabular-nums-data ${
-                            s.health === 'CRITICAL' ? 'text-danger' : 'text-success'
-                          }`}
-                        >
-                          {s.health === 'CRITICAL'
-                            ? s.classesNeededForThreshold
-                            : s.classesCanMissSafely}
-                        </div>
-                      </div>
-                    </div>
+                    )}
 
                     <p className="text-xs text-ink-secondary">{s.explanation}</p>
                   </div>
 
                   <div className="flex items-center justify-between border-t border-border-subtle pt-3 text-xs">
                     <span className="text-muted">
-                      Target {s.thresholdPercent}%
-                      {s.uncertainUnits > 0 ? ` · ${s.uncertainUnits} uncertain` : ''}
+                      {s.isExempt ? 'Exempt from threshold' : `Target ${s.thresholdPercent}%`}
+                      {!s.isExempt && s.uncertainUnits > 0
+                        ? ` · ${s.uncertainUnits} uncertain`
+                        : ''}
                     </span>
                     <button
                       type="button"
                       onClick={() => setSelectedSubject(s.subject)}
                       className="inline-flex min-h-[36px] items-center gap-1 rounded-[8px] px-2 font-medium text-accent-text transition-colors duration-120 hover:bg-accent-subtle"
                     >
-                      {s.health === 'CRITICAL' && <AlertCircle className="h-3.5 w-3.5 text-danger" />}
+                      {!s.isExempt && s.health === 'CRITICAL' && (
+                        <AlertCircle className="h-3.5 w-3.5 text-danger" />
+                      )}
                       History &amp; Edit <ChevronRight className="h-3.5 w-3.5" />
                     </button>
                   </div>

@@ -1,52 +1,97 @@
-import React, { useState } from 'react';
-import { KeyRound, LogIn, Mail, UserPlus } from 'lucide-react';
+import React, { useId, useState } from 'react';
+import {
+  Check,
+  Eye,
+  EyeOff,
+  KeyRound,
+  LogIn,
+  Mail,
+  UserPlus,
+} from 'lucide-react';
 import { Button, InputField, Modal } from '@/components/ui/Primitives';
 import { useSemlyStore } from '@/hooks/useSemlyStore';
+import { checkPasswordPolicy } from '@/utils/passwordPolicy';
 
 type AuthMode = 'signin' | 'signup' | 'reset';
 
 export function AuthModal({
   open,
   onClose,
+  onAuthenticated,
+  contextMessage,
+  initialMode = 'signin',
 }: {
   open: boolean;
   onClose: () => void;
+  onAuthenticated?: () => void;
+  contextMessage?: string;
+  initialMode?: AuthMode;
 }) {
-  const { supabaseConfigured, signInWithEmail, signUpWithEmail, sendPasswordReset } =
-    useSemlyStore();
+  const {
+    supabaseConfigured,
+    signInWithEmail,
+    signUpWithEmail,
+    sendPasswordReset,
+  } = useSemlyStore();
 
-  const [mode, setMode] = useState<AuthMode>('signin');
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+
+  const pwdId = useId();
+  const confirmPwdId = useId();
+  const policy = checkPasswordPolicy(password);
+  const passwordsMatch = confirmPassword.length === 0 || password === confirmPassword;
+
+  const switchMode = (next: AuthMode) => {
+    setMode(next);
+    setErrorMsg(null);
+    setInfoMsg(null);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setInfoMsg(null);
-    setSubmitting(true);
 
+    const trimmedEmail = email.trim();
+    if (mode === 'signup') {
+      if (!policy.isValid) {
+        setErrorMsg('Please meet all password requirements below before creating your account.');
+        return;
+      }
+      if (password !== confirmPassword) {
+        setErrorMsg('Passwords do not match.');
+        return;
+      }
+    }
+
+    setSubmitting(true);
     try {
       if (mode === 'signin') {
-        const res = await signInWithEmail(email.trim(), password);
+        const res = await signInWithEmail(trimmedEmail, password);
         if (res.error) {
           setErrorMsg(res.error);
         } else {
           onClose();
+          onAuthenticated?.();
         }
       } else if (mode === 'signup') {
-        const res = await signUpWithEmail(email.trim(), password);
+        const res = await signUpWithEmail(trimmedEmail, password);
         if (res.error) {
           setErrorMsg(res.error);
-        } else if (res.needsConfirmation) {
-          setInfoMsg('Check your email to confirm your account before signing in.');
         } else {
           onClose();
+          onAuthenticated?.();
         }
       } else {
-        const res = await sendPasswordReset(email.trim());
+        const res = await sendPasswordReset(trimmedEmail);
         if (res.error) {
           setErrorMsg(res.error);
         } else {
@@ -88,15 +133,17 @@ export function AuthModal({
         </div>
       ) : (
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+          {contextMessage && (
+            <p className="rounded-[10px] border border-accent/25 bg-accent-subtle/60 px-3 py-2 text-[13px] text-accent-text">
+              {contextMessage}
+            </p>
+          )}
+
           <div className="grid grid-cols-2 gap-1.5 rounded-[10px] bg-subtle p-1">
             <button
               type="button"
               aria-pressed={mode === 'signin'}
-              onClick={() => {
-                setMode('signin');
-                setErrorMsg(null);
-                setInfoMsg(null);
-              }}
+              onClick={() => switchMode('signin')}
               className={`min-h-[38px] rounded-[8px] text-[13px] font-medium transition-colors duration-120 ${
                 mode === 'signin'
                   ? 'bg-surface text-ink shadow-xs'
@@ -108,18 +155,14 @@ export function AuthModal({
             <button
               type="button"
               aria-pressed={mode === 'signup'}
-              onClick={() => {
-                setMode('signup');
-                setErrorMsg(null);
-                setInfoMsg(null);
-              }}
+              onClick={() => switchMode('signup')}
               className={`min-h-[38px] rounded-[8px] text-[13px] font-medium transition-colors duration-120 ${
                 mode === 'signup'
                   ? 'bg-surface text-ink shadow-xs'
                   : 'text-ink-secondary hover:text-ink'
               }`}
             >
-              Register
+              Sign Up
             </button>
           </div>
 
@@ -135,17 +178,94 @@ export function AuthModal({
           />
 
           {mode !== 'reset' && (
-            <InputField
-              label="Password"
-              name="password"
-              type="password"
-              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimum 6 characters"
-            />
+            <div className="space-y-2">
+              <label htmlFor={pwdId} className="block text-[13px] font-medium text-ink-secondary">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  id={pwdId}
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={mode === 'signup' ? 'Minimum 12 characters' : 'Enter password'}
+                  className="min-h-[44px] w-full rounded-[10px] border border-border-control bg-sunken py-2 pl-3 pr-11 text-base text-ink placeholder:text-muted sm:text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-1.5 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-[8px] text-muted hover:bg-subtle hover:text-ink"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+
+              {mode === 'signup' && (
+                <ul className="space-y-1 rounded-[10px] border border-border-subtle bg-subtle/50 p-3 text-xs">
+                  {policy.rules.map((rule) => (
+                    <li
+                      key={rule.id}
+                      className={`flex items-center gap-2 ${
+                        rule.met ? 'text-success' : 'text-muted'
+                      }`}
+                    >
+                      <Check
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          rule.met ? 'opacity-100' : 'opacity-30'
+                        }`}
+                      />
+                      <span>{rule.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {mode === 'signup' && (
+            <div className="space-y-2">
+              <label
+                htmlFor={confirmPwdId}
+                className="block text-[13px] font-medium text-ink-secondary"
+              >
+                Confirm Password
+              </label>
+              <div className="relative">
+                <input
+                  id={confirmPwdId}
+                  name="confirmPassword"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter password"
+                  aria-invalid={!passwordsMatch || undefined}
+                  className={`min-h-[44px] w-full rounded-[10px] border bg-sunken py-2 pl-3 pr-11 text-base text-ink placeholder:text-muted sm:text-sm ${
+                    passwordsMatch ? 'border-border-control' : 'border-danger'
+                  }`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((v) => !v)}
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  className="absolute right-1.5 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-[8px] text-muted hover:bg-subtle hover:text-ink"
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+              {!passwordsMatch && (
+                <p className="text-xs text-danger">Passwords do not match.</p>
+              )}
+            </div>
           )}
 
           {errorMsg && (
@@ -170,11 +290,7 @@ export function AuthModal({
             {mode === 'signin' ? (
               <button
                 type="button"
-                onClick={() => {
-                  setMode('reset');
-                  setErrorMsg(null);
-                  setInfoMsg(null);
-                }}
+                onClick={() => switchMode('reset')}
                 className="min-h-[36px] text-[13px] font-medium text-accent-text hover:underline"
               >
                 Forgot password?
@@ -182,11 +298,7 @@ export function AuthModal({
             ) : (
               <button
                 type="button"
-                onClick={() => {
-                  setMode('signin');
-                  setErrorMsg(null);
-                  setInfoMsg(null);
-                }}
+                onClick={() => switchMode('signin')}
                 className="min-h-[36px] text-[13px] font-medium text-ink-secondary hover:underline"
               >
                 Back to sign in

@@ -17,6 +17,11 @@ const DEMO_SEED_META_KEY = 'semly_demo_seeded_v1';
 export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   id: 'default',
   themeMode: 'system',
+  notificationMode: 'MORNING_DIGEST',
+  morningDigestHour: 7,
+  morningDigestMinute: 30,
+  classLeadMinutes: 10,
+  notificationsSilent: true,
   dailyCheckInEnabled: true,
   dailyCheckInHour: 19,
   dailyCheckInMinute: 30,
@@ -30,6 +35,31 @@ export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   mealLeadMinutes: 30,
   updatedAt: Date.now(),
 };
+
+export async function ensureCleanInitialProfile(storage: SemlyStorageAdapter): Promise<void> {
+  const existing = await storage.getStudentProfile();
+  if (!existing) {
+    const now = Date.now();
+    await storage.saveStudentProfile({
+      id: 'local_student',
+      name: '',
+      email: '',
+      institution: '',
+      department: '',
+      academicYear: '',
+      currentSemester: '',
+      section: '',
+      defaultThresholdPercent: 75,
+      onboardingCompleted: false,
+      isDemoData: false,
+      updatedAt: now,
+    });
+  }
+  const existingPrefs = await storage.getUserPreferences();
+  if (!existingPrefs) {
+    await storage.saveUserPreferences({ ...DEFAULT_USER_PREFERENCES, updatedAt: Date.now() });
+  }
+}
 
 export async function seedDemoDataIfNeeded(storage: SemlyStorageAdapter): Promise<boolean> {
   const alreadySeeded = await storage.getMeta(DEMO_SEED_META_KEY);

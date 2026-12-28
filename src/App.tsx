@@ -8,6 +8,7 @@ import { MessPage } from '@/pages/MessPage';
 import { OnboardingPage } from '@/pages/OnboardingPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import type { SemlyNavTab } from '@/types/semly';
+import { PasswordRecovery } from '@/components/PasswordRecovery';
 
 function SemlyRouter() {
   const { isReady, error, profile } = useSemlyStore();
@@ -59,6 +60,7 @@ function SemlyRouter() {
 export function App() {
   return (
     <SemlyProvider>
+      <PasswordRecovery />
       <SemlyRouter />
     </SemlyProvider>
   );

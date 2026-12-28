@@ -5,11 +5,15 @@ import {
   FileText,
   Info,
   Loader2,
+  Plus,
   ShieldCheck,
   Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
+import { AuthModal } from '@/components/AuthModal';
+import { ContextualTip } from '@/components/ContextualTip';
+import { DocumentPreviewViewer } from '@/components/DocumentPreviewViewer';
 import {
   Badge,
   Button,
@@ -47,6 +51,13 @@ type WorkflowStep =
       report: TimetableValidationReport;
       editableDrafts: ExtractedSessionDraft[];
     }
+  | {
+      kind: 'effectiveDate';
+      doc: LocalDocumentMetadata;
+      summary: string;
+      report: TimetableValidationReport;
+      editableDrafts: ExtractedSessionDraft[];
+    }
   | { kind: 'error'; doc: LocalDocumentMetadata | null; message: string };
 
 const AI_STAGES = [
@@ -72,6 +83,8 @@ function timeToMins(val: string): number {
 export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void }) {
   const {
     profile,
+    authUser,
+    supabaseConfigured,
     documents,
     uploadLocalDocument,
     deleteLocalDocument,
@@ -81,12 +94,18 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
     showToast,
   } = useSemlyStore();
 
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [pendingAuthDoc, setPendingAuthDoc] = useState<LocalDocumentMetadata | null>(null);
+  const [mobileReviewTab, setMobileReviewTab] = useState<'original' | 'extracted'>('extracted');
+
   const [step, setStep] = useState<WorkflowStep>({ kind: 'idle' });
   const [versionLabel, setVersionLabel] = useState('AI Extracted Timetable');
-  const [effectiveDate, setEffectiveDate] = useState(() => {
+  const todayIso = useState(() => {
     const k = todayDateKey().toString();
     return `${k.slice(0, 4)}-${k.slice(4, 6)}-${k.slice(6, 8)}`;
-  });
+  })[0];
+  const [effectiveMode, setEffectiveMode] = useState<'today' | 'custom'>('today');
+  const [effectiveDate, setEffectiveDate] = useState(todayIso);
 
   const academicDocs = documents.filter((d) => d.module === 'ACADEMIC');
 
@@ -110,7 +129,13 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
     }
   };
 
-  const runExtraction = async (doc: LocalDocumentMetadata) => {
+  const runExtraction = async (doc: LocalDocumentMetadata, bypassAuthCheck = false) => {
+    if (supabaseConfigured && !authUser && !bypassAuthCheck) {
+      setPendingAuthDoc(doc);
+      setAuthModalOpen(true);
+      return;
+    }
+
     setStep({
       kind: 'analyzing',
       doc,
@@ -213,15 +238,43 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
     });
   };
 
-  const handleConfirm = async () => {
+  const addMissingDraft = () => {
     if (step.kind !== 'preview') return;
-    const effectiveKey = Number(effectiveDate.replaceAll('-', ''));
+    const newEntry: ExtractedSessionDraft = {
+      subjectCode: '',
+      subjectName: '',
+      instructor: '',
+      dayOfWeek: 1,
+      startTimeMinutes: 9 * 60,
+      endTimeMinutes: 10 * 60,
+      sessionType: 'LECTURE',
+      room: '',
+      sectionTag: '',
+      labGroupTag: '',
+      electiveTag: '',
+      isElective: false,
+      isUncertain: false,
+      uncertaintyReason: '',
+      notes: '',
+    };
+    setStep({
+      ...step,
+      editableDrafts: [...step.editableDrafts, newEntry],
+    });
+  };
+
+  const handleConfirm = async () => {
+    if (step.kind !== 'effectiveDate') return;
+    const chosenIso = effectiveMode === 'today' ? todayIso : effectiveDate;
+    const effectiveKey = Number(chosenIso.replaceAll('-', ''));
     await confirmExtractedTimetable({
       versionLabel: versionLabel.trim() || 'AI Extracted Timetable',
       effectiveFromDateKey: effectiveKey,
       sourceDocumentId: step.doc.id,
       drafts: step.editableDrafts,
     });
+    setEffectiveMode('today');
+    setEffectiveDate(todayIso);
     setStep({ kind: 'idle' });
     onActivated();
   };
@@ -441,30 +494,93 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <InputField
-              label="New Timetable Version Label"
-              value={versionLabel}
-              onChange={(e) => setVersionLabel(e.target.value)}
-            />
-            <InputField
-              label="Effective From Date"
-              type="date"
-              value={effectiveDate}
-              onChange={(e) => setEffectiveDate(e.target.value)}
-            />
+          <ContextualTip
+            id="timetableReview"
+            title="Compare before you confirm"
+            body="Check the original uploaded timetable alongside the extracted classes. Zoom in to verify small text, then add, edit, or delete entries before continuing."
+          />
+
+          <InputField
+            label="New Timetable Version Label"
+            value={versionLabel}
+            onChange={(e) => setVersionLabel(e.target.value)}
+          />
+
+          {/* Mobile view switcher (hidden on lg desktop side-by-side layout) */}
+          <div className="grid grid-cols-2 gap-1.5 rounded-[10px] bg-subtle p-1 lg:hidden">
+            <button
+              type="button"
+              aria-pressed={mobileReviewTab === 'original'}
+              onClick={() => setMobileReviewTab('original')}
+              className={`min-h-[38px] rounded-[8px] text-[13px] font-medium ${
+                mobileReviewTab === 'original' ? 'bg-surface text-ink shadow-xs' : 'text-ink-secondary'
+              }`}
+            >
+              Original Timetable
+            </button>
+            <button
+              type="button"
+              aria-pressed={mobileReviewTab === 'extracted'}
+              onClick={() => setMobileReviewTab('extracted')}
+              className={`min-h-[38px] rounded-[8px] text-[13px] font-medium ${
+                mobileReviewTab === 'extracted' ? 'bg-surface text-ink shadow-xs' : 'text-ink-secondary'
+              }`}
+            >
+              Extracted ({step.editableDrafts.length})
+            </button>
           </div>
 
-          <div className="max-h-96 space-y-3 overflow-y-auto pr-1">
-            {step.editableDrafts.map((draft, idx) => (
+          <div className="grid gap-5 lg:grid-cols-12">
+            {/* Original uploaded document preview */}
+            <div className={`${mobileReviewTab === 'original' ? 'block' : 'hidden'} lg:col-span-5 lg:block`}>
+              <DocumentPreviewViewer doc={step.doc} label="Original" />
+            </div>
+
+            {/* Editable extracted timetable */}
+            <div
+              className={`space-y-3 ${mobileReviewTab === 'extracted' ? 'block' : 'hidden'} lg:col-span-7 lg:block`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold uppercase tracking-[0.05em] text-muted">
+                  Extracted Classes ({step.editableDrafts.length})
+                </span>
+                <Button size="sm" variant="outline" onClick={addMissingDraft}>
+                  <Plus className="h-3.5 w-3.5" /> Add Missing Class
+                </Button>
+              </div>
+
+              <div className="max-h-[32rem] space-y-3 overflow-y-auto pr-1">
+            {step.editableDrafts.map((draft, idx) => {
+              const hasInvalidTime = draft.endTimeMinutes <= draft.startTimeMinutes;
+              const missingSubject = !draft.subjectName.trim();
+              const missingRoom = !draft.room.trim();
+              const needsAttention = draft.isUncertain || hasInvalidTime || missingSubject;
+
+              return (
               <div
-                key={`${idx}-${draft.subjectName}`}
+                key={idx}
                 className={`space-y-3 rounded-[10px] border p-3.5 ${
-                  draft.isUncertain
-                    ? 'border-warning/40 bg-warning-bg/30'
-                    : 'border-border-subtle bg-subtle/40'
+                  hasInvalidTime || missingSubject
+                    ? 'border-danger/40 bg-danger-bg/25'
+                    : draft.isUncertain
+                      ? 'border-warning/40 bg-warning-bg/30'
+                      : 'border-border-subtle bg-subtle/40'
                 }`}
               >
+                {needsAttention && (
+                  <div className="flex flex-wrap gap-1.5 text-[11px]">
+                    {missingSubject && <Badge tone="danger">Subject required</Badge>}
+                    {hasInvalidTime && <Badge tone="danger">End must be after start</Badge>}
+                    {draft.isUncertain && (
+                      <Badge tone="warning">
+                        {draft.uncertaintyReason || 'Needs review'}
+                      </Badge>
+                    )}
+                    {!missingSubject && missingRoom && (
+                      <Badge tone="neutral">Missing room</Badge>
+                    )}
+                  </div>
+                )}
                 <div className="grid gap-3 sm:grid-cols-3">
                   <InputField
                     label="Code"
@@ -529,7 +645,7 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
                     </div>
                     <button
                       type="button"
-                      aria-label={`Remove ${draft.subjectName}`}
+                      aria-label={`Remove ${draft.subjectName || 'entry'}`}
                       onClick={() => removeDraft(idx)}
                       className="mb-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] text-muted transition-colors duration-120 hover:bg-danger-bg hover:text-danger"
                     >
@@ -538,7 +654,10 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
+              </div>
+            </div>
           </div>
 
           <div className="flex flex-wrap justify-between gap-2 border-t border-border-subtle pt-4">
@@ -547,10 +666,112 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
             </Button>
             <Button
               size="sm"
-              disabled={step.editableDrafts.length === 0}
+              disabled={
+                step.editableDrafts.length === 0 ||
+                step.editableDrafts.some(
+                  (d) => !d.subjectName.trim() || d.endTimeMinutes <= d.startTimeMinutes
+                )
+              }
+              onClick={() =>
+                setStep({
+                  kind: 'effectiveDate',
+                  doc: step.doc,
+                  summary: step.summary,
+                  report: step.report,
+                  editableDrafts: step.editableDrafts,
+                })
+              }
+            >
+              Continue to Effective Date
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {step.kind === 'effectiveDate' && (
+        <Card className="space-y-5">
+          <div>
+            <Badge tone="accent">Final Step · Effective Date</Badge>
+            <h2 className="mt-2 font-display text-lg font-semibold text-ink">
+              When should this timetable become effective?
+            </h2>
+            <p className="mt-1 text-sm text-ink-secondary">
+              Choose when &ldquo;{versionLabel.trim() || 'AI Extracted Timetable'}&rdquo; (
+              {step.editableDrafts.length} classes) starts. Previous timetable versions and past
+              attendance records will remain preserved.
+            </p>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              aria-pressed={effectiveMode === 'today'}
+              onClick={() => {
+                setEffectiveMode('today');
+                setEffectiveDate(todayIso);
+              }}
+              className={`rounded-[12px] border p-4 text-left transition-colors duration-120 ${
+                effectiveMode === 'today'
+                  ? 'border-accent bg-accent-subtle text-ink'
+                  : 'border-border-default bg-surface text-ink-secondary hover:border-border-control'
+              }`}
+            >
+              <div className="text-sm font-semibold text-ink">Effective from today</div>
+              <div className="font-mono-data mt-1 text-xs text-muted">{todayIso}</div>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={effectiveMode === 'custom'}
+              onClick={() => setEffectiveMode('custom')}
+              className={`rounded-[12px] border p-4 text-left transition-colors duration-120 ${
+                effectiveMode === 'custom'
+                  ? 'border-accent bg-accent-subtle text-ink'
+                  : 'border-border-default bg-surface text-ink-secondary hover:border-border-control'
+              }`}
+            >
+              <div className="text-sm font-semibold text-ink">Choose a different date</div>
+              <div className="mt-1 text-xs text-muted">Schedule a future or specific start date</div>
+            </button>
+          </div>
+
+          {effectiveMode === 'custom' && (
+            <InputField
+              label="Effective From Date"
+              type="date"
+              value={effectiveDate}
+              onChange={(e) => setEffectiveDate(e.target.value)}
+            />
+          )}
+
+          <p className="rounded-[10px] bg-subtle px-3.5 py-2.5 text-xs text-ink-secondary">
+            {effectiveMode === 'custom' && effectiveDate > todayIso
+              ? `Your existing timetable will continue to be used until the day before ${effectiveDate}. This new timetable will take over starting ${effectiveDate}.`
+              : 'This timetable will become active immediately from the selected date while preserving earlier timetable versions.'}
+          </p>
+
+          <div className="flex flex-wrap justify-between gap-2 border-t border-border-subtle pt-4">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                setStep({
+                  kind: 'preview',
+                  doc: step.doc,
+                  summary: step.summary,
+                  report: step.report,
+                  editableDrafts: step.editableDrafts,
+                })
+              }
+            >
+              Back to Review
+            </Button>
+            <Button
+              size="sm"
+              disabled={effectiveMode === 'custom' && !effectiveDate}
               onClick={() => void handleConfirm()}
             >
-              <Check className="h-4 w-4" /> Confirm &amp; Activate Timetable
+              <Check className="h-4 w-4" /> Confirm &amp; Save Timetable
             </Button>
           </div>
         </Card>
@@ -602,6 +823,21 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
           ))}
         </div>
       )}
+      <AuthModal
+        open={authModalOpen}
+        onClose={() => {
+          setAuthModalOpen(false);
+          setPendingAuthDoc(null);
+        }}
+        contextMessage="Sign in or create an account to extract your timetable with AI. Your file stays saved on this device."
+        onAuthenticated={() => {
+          const docToRun = pendingAuthDoc;
+          setPendingAuthDoc(null);
+          if (docToRun) {
+            void runExtraction(docToRun, true);
+          }
+        }}
+      />
     </div>
   );
 }

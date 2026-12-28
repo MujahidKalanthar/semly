@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Bell,
@@ -6,27 +6,30 @@ import {
   CloudOff,
   Download,
   HardDrive,
+  Lightbulb,
   LogIn,
   LogOut,
   Monitor,
   Moon,
   RefreshCw,
-  RotateCcw,
   Save,
   Sun,
 } from 'lucide-react';
 import { AuthModal } from '@/components/AuthModal';
+import { ContextualTip } from '@/components/ContextualTip';
 import {
   Badge,
   Button,
   Card,
   InputField,
-  Modal,
   SectionHeader,
+  SelectField,
   ToggleSwitch,
 } from '@/components/ui/Primitives';
 import { useSemlyStore } from '@/hooks/useSemlyStore';
-import type { ThemeMode } from '@/types/semly';
+import { buildMorningDigestContent } from '@/services/notificationService';
+import type { NotificationMode, ThemeMode } from '@/types/semly';
+import { getAcademicYearOptions, SEMESTER_OPTIONS } from '@/utils/academicOptions';
 import { formatBytes } from '@/utils/date';
 
 export function ProfilePage() {
@@ -45,6 +48,12 @@ export function ProfilePage() {
     notificationPermission,
     notificationStatusNote,
     syncOperations,
+    subjects,
+    timetableVersions,
+    timetableEntries,
+    attendanceRecords,
+    messMeals,
+    calendarEvents,
     updateProfile,
     updatePreferences,
     setThemeMode,
@@ -54,11 +63,11 @@ export function ProfilePage() {
     syncNow,
     resolveConflict,
     exportAllJson,
-    resetDemoDataset,
+    resetTips,
   } = useSemlyStore();
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const academicYearOptions = useMemo(() => getAcademicYearOptions(), []);
 
   const [name, setName] = useState(profile?.name ?? '');
   const [email, setEmail] = useState(profile?.email ?? '');
@@ -106,16 +115,67 @@ export function ProfilePage() {
           Profile &amp; Settings
         </h1>
         <p className="mt-1 text-sm text-ink-secondary">
-          Academic details, theme, reminders, and local-first cloud synchronisation
+          Account, academic details, theme, reminders, and local-first cloud synchronisation
         </p>
       </header>
+
+      {/* Prominent Account Status Card (Immediately visible above the fold) */}
+      <Card className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            {authUser ? (
+              <Cloud className="h-4 w-4 text-accent-text" />
+            ) : (
+              <CloudOff className="h-4 w-4 text-clay" />
+            )}
+            <span className="font-display text-base font-semibold text-ink">
+              {authUser ? 'Signed In' : 'Sign In / Create Account'}
+            </span>
+            {!supabaseConfigured ? (
+              <Badge tone="neutral">Offline Only</Badge>
+            ) : authUser ? (
+              <Badge tone="success">Active</Badge>
+            ) : (
+              <Badge tone="neutral">Signed Out</Badge>
+            )}
+          </div>
+          <p className="break-all text-sm text-ink-secondary">
+            {authUser
+              ? authUser.email
+              : 'Sign in to back up your schedule, sync across devices, and use AI timetable extraction.'}
+          </p>
+        </div>
+
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {authUser ? (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={isSyncing || !isOnline}
+                onClick={() => void syncNow()}
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                Sync Now
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => void signOut()}>
+                <LogOut className="h-3.5 w-3.5" /> Sign Out
+              </Button>
+            </>
+          ) : (
+            <Button size="sm" onClick={() => setAuthModalOpen(true)}>
+              <LogIn className="h-3.5 w-3.5" /> Sign In / Create Account
+            </Button>
+          )}
+        </div>
+      </Card>
 
       {/* Student & Academic Profile */}
       <Card>
         <form onSubmit={(e) => void handleSaveProfile(e)} className="space-y-5">
           <SectionHeader
             title="Student & Academic Configuration"
-            subtitle={profile?.isDemoData ? 'Currently using demo workspace' : 'Saved locally'}
+            subtitle="Saved locally on this device and synced when signed in"
           />
           <div className="grid gap-4 sm:grid-cols-2">
             <InputField label="Full Name" value={name} onChange={(e) => setName(e.target.value)} />
@@ -135,16 +195,36 @@ export function ProfilePage() {
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
             />
-            <InputField
+            <SelectField
               label="Academic Year"
               value={academicYear}
               onChange={(e) => setAcademicYear(e.target.value)}
-            />
-            <InputField
-              label="Semester"
+            >
+              <option value="">Select academic year</option>
+              {academicYear && !academicYearOptions.includes(academicYear) && (
+                <option value={academicYear}>{academicYear}</option>
+              )}
+              {academicYearOptions.map((yr) => (
+                <option key={yr} value={yr}>
+                  {yr}
+                </option>
+              ))}
+            </SelectField>
+            <SelectField
+              label="Current Semester"
               value={semester}
               onChange={(e) => setSemester(e.target.value)}
-            />
+            >
+              <option value="">Select semester</option>
+              {semester && !(SEMESTER_OPTIONS as readonly string[]).includes(semester) && (
+                <option value={semester}>{semester}</option>
+              )}
+              {SEMESTER_OPTIONS.map((sem) => (
+                <option key={sem} value={sem}>
+                  {sem}
+                </option>
+              ))}
+            </SelectField>
             <InputField
               label="Section / Lab Group"
               value={section}
@@ -226,6 +306,12 @@ export function ProfilePage() {
           </Badge>
         </div>
 
+        <ContextualTip
+          id="notifications"
+          title="About Reminders"
+          body="Enable notifications once to receive check-in, meal, and favourite-dish reminders. You can turn individual alerts on or off anytime."
+        />
+
         <div className="flex flex-wrap items-center gap-2">
           {notificationPermission !== 'granted' && (
             <Button size="sm" onClick={() => void requestNotifications()}>
@@ -243,6 +329,153 @@ export function ProfilePage() {
           </p>
         )}
 
+        <ContextualTip
+          id="notificationModes"
+          title="Choose how you want to be reminded"
+          body="Pick Morning Daily Digest for one quiet summary of today's classes and meals, or Individual Reminders to get notified before each event. Notifications are silent by default."
+        />
+
+        {/* Mode Selector: Morning Digest vs Individual Reminders */}
+        <div
+          role="group"
+          aria-label="Notification mode"
+          className="grid gap-3 sm:grid-cols-2"
+        >
+          {(
+            [
+              [
+                'MORNING_DIGEST',
+                'Morning Daily Digest',
+                'One quiet summary in the morning with today’s classes, rooms, and mess menu.',
+              ],
+              [
+                'INDIVIDUAL_REMINDERS',
+                'Individual Reminders',
+                'Separate reminders before each class and meal at your chosen lead time.',
+              ],
+            ] as Array<[NotificationMode, string, string]>
+          ).map(([mode, title, desc]) => {
+            const active = (preferences.notificationMode ?? 'MORNING_DIGEST') === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={active}
+                onClick={() => void updatePreferences({ ...preferences, notificationMode: mode })}
+                className={`rounded-[12px] border p-3.5 text-left transition-colors duration-120 ${
+                  active
+                    ? 'border-accent bg-accent-subtle text-ink'
+                    : 'border-border-default bg-surface text-ink-secondary hover:border-border-control'
+                }`}
+              >
+                <div className="text-sm font-semibold text-ink">{title}</div>
+                <p className="mt-1 text-xs text-muted">{desc}</p>
+              </button>
+            );
+          })}
+        </div>
+
+        {(preferences.notificationMode ?? 'MORNING_DIGEST') === 'MORNING_DIGEST' ? (
+          <div className="space-y-3 rounded-[10px] border border-border-subtle bg-subtle/40 p-3.5">
+            <InputField
+              label="Morning Digest Time"
+              type="time"
+              value={`${(preferences.morningDigestHour ?? 7).toString().padStart(2, '0')}:${(preferences.morningDigestMinute ?? 30).toString().padStart(2, '0')}`}
+              onChange={(e) => {
+                const [h, m] = e.target.value.split(':').map(Number);
+                void updatePreferences({
+                  ...preferences,
+                  morningDigestHour: Number.isFinite(h) ? h : 7,
+                  morningDigestMinute: Number.isFinite(m) ? m : 30,
+                });
+              }}
+            />
+            {(() => {
+              const preview = buildMorningDigestContent({
+                subjects,
+                timetableVersions,
+                timetableEntries,
+                attendanceRecords,
+                messMeals,
+                calendarEvents,
+              });
+              return (
+                <div className="rounded-[8px] border border-border-subtle bg-surface p-3 text-xs">
+                  <div className="font-semibold text-ink">{preview.title}</div>
+                  <p className="mt-1 whitespace-pre-line text-ink-secondary">{preview.body}</p>
+                </div>
+              );
+            })()}
+          </div>
+        ) : (
+          <div className="space-y-3 rounded-[10px] border border-border-subtle bg-subtle/40 p-3.5">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <SelectField
+                label="Class Reminder Lead Time"
+                value={preferences.classLeadMinutes ?? 10}
+                onChange={(e) =>
+                  void updatePreferences({
+                    ...preferences,
+                    classLeadMinutes: Number(e.target.value),
+                  })
+                }
+              >
+                <option value={5}>5 minutes before</option>
+                <option value={10}>10 minutes before</option>
+                <option value={15}>15 minutes before</option>
+                <option value={30}>30 minutes before</option>
+              </SelectField>
+              <SelectField
+                label="Meal Reminder Lead Time"
+                value={preferences.mealLeadMinutes}
+                onChange={(e) =>
+                  void updatePreferences({
+                    ...preferences,
+                    mealLeadMinutes: Number(e.target.value),
+                  })
+                }
+              >
+                <option value={5}>5 minutes before</option>
+                <option value={10}>10 minutes before</option>
+                <option value={15}>15 minutes before</option>
+                <option value={30}>30 minutes before</option>
+              </SelectField>
+            </div>
+            <div className="divide-y divide-border-subtle">
+              <ToggleSwitch
+                label="Upcoming Class Reminders"
+                description="Notify before each non-cancelled class"
+                checked={preferences.upcomingClassReminderEnabled}
+                onChange={(v) =>
+                  void updatePreferences({ ...preferences, upcomingClassReminderEnabled: v })
+                }
+              />
+              <ToggleSwitch
+                label="Breakfast Reminder"
+                checked={preferences.breakfastReminderEnabled}
+                onChange={(v) =>
+                  void updatePreferences({ ...preferences, breakfastReminderEnabled: v })
+                }
+              />
+              <ToggleSwitch
+                label="Lunch Reminder"
+                checked={preferences.lunchReminderEnabled}
+                onChange={(v) => void updatePreferences({ ...preferences, lunchReminderEnabled: v })}
+              />
+              <ToggleSwitch
+                label="Snacks Reminder"
+                checked={preferences.snacksReminderEnabled}
+                onChange={(v) => void updatePreferences({ ...preferences, snacksReminderEnabled: v })}
+              />
+              <ToggleSwitch
+                label="Dinner Reminder"
+                checked={preferences.dinnerReminderEnabled}
+                onChange={(v) => void updatePreferences({ ...preferences, dinnerReminderEnabled: v })}
+              />
+            </div>
+          </div>
+        )}
+
         <div className="grid gap-4 pt-1 sm:grid-cols-2">
           <InputField
             label="Daily Check-in Reminder Time"
@@ -257,23 +490,15 @@ export function ProfilePage() {
               });
             }}
           />
-          <InputField
-            label="Meal Reminder Lead Time (minutes before)"
-            type="number"
-            min={5}
-            max={120}
-            step={5}
-            value={preferences.mealLeadMinutes}
-            onChange={(e) =>
-              void updatePreferences({
-                ...preferences,
-                mealLeadMinutes: Math.max(5, Number(e.target.value) || 30),
-              })
-            }
-          />
         </div>
 
         <div className="divide-y divide-border-subtle">
+          <ToggleSwitch
+            label="Silent Notifications (Quiet Mode)"
+            description="Deliver SEMLY reminders quietly without sound by default"
+            checked={preferences.notificationsSilent ?? true}
+            onChange={(v) => void updatePreferences({ ...preferences, notificationsSilent: v })}
+          />
           <ToggleSwitch
             label="Daily Attendance Check-in Reminder"
             description="Evening prompt to confirm today's classes"
@@ -287,28 +512,6 @@ export function ProfilePage() {
             onChange={(v) =>
               void updatePreferences({ ...preferences, incompleteCheckInReminderEnabled: v })
             }
-          />
-          <ToggleSwitch
-            label="Breakfast Reminder"
-            checked={preferences.breakfastReminderEnabled}
-            onChange={(v) =>
-              void updatePreferences({ ...preferences, breakfastReminderEnabled: v })
-            }
-          />
-          <ToggleSwitch
-            label="Lunch Reminder"
-            checked={preferences.lunchReminderEnabled}
-            onChange={(v) => void updatePreferences({ ...preferences, lunchReminderEnabled: v })}
-          />
-          <ToggleSwitch
-            label="Snacks Reminder"
-            checked={preferences.snacksReminderEnabled}
-            onChange={(v) => void updatePreferences({ ...preferences, snacksReminderEnabled: v })}
-          />
-          <ToggleSwitch
-            label="Dinner Reminder"
-            checked={preferences.dinnerReminderEnabled}
-            onChange={(v) => void updatePreferences({ ...preferences, dinnerReminderEnabled: v })}
           />
           <ToggleSwitch
             label="Favourite Dish Alerts"
@@ -456,41 +659,13 @@ export function ProfilePage() {
           <Button size="sm" variant="outline" onClick={() => void handleExport()}>
             <Download className="h-4 w-4" /> Export Local JSON
           </Button>
-          <Button size="sm" variant="danger" onClick={() => setResetConfirmOpen(true)}>
-            <RotateCcw className="h-4 w-4" /> Reset Demo Data
+          <Button size="sm" variant="ghost" onClick={() => void resetTips()}>
+            <Lightbulb className="h-4 w-4" /> Show Tips Again
           </Button>
         </div>
       </Card>
 
       <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
-
-      {/* Explicit Confirmation Modal for Destructive Demo Reset */}
-      <Modal
-        open={resetConfirmOpen}
-        title="Reset Workspace to Demo Data?"
-        onClose={() => setResetConfirmOpen(false)}
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-ink-secondary">
-            This will replace your local subjects, timetable, attendance records, mess menu, and
-            saved documents on this device with the sample demo dataset.
-          </p>
-          <div className="flex justify-end gap-2 border-t border-border-subtle pt-4">
-            <Button variant="outline" onClick={() => setResetConfirmOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="dangerSolid"
-              onClick={() => {
-                setResetConfirmOpen(false);
-                void resetDemoDataset();
-              }}
-            >
-              Reset Demo Data
-            </Button>
-          </div>
-        </div>
-      </Modal>
     </div>
   );
 }

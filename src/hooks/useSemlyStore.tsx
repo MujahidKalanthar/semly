@@ -1,8 +1,15 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { getStorageAdapter } from '@/database';
-import { DEFAULT_USER_PREFERENCES, resetToDemoData, seedDemoDataIfNeeded } from '@/database/seed';
+import {
+  DEFAULT_USER_PREFERENCES,
+  ensureCleanInitialProfile,
+  resetToDemoData,
+} from '@/database/seed';
 import type { SemlyStorageAdapter } from '@/database/storage';
+import { activeVersionForDate } from '@/domain/attendanceEngine';
+import type { ContextualTipId } from '@/utils/academicOptions';
+import { todayDateKey } from '@/utils/date';
 import {
   isNativePlatform,
   requestPersistentWebStorage,
@@ -58,6 +65,7 @@ export interface SemlyState {
   storageDiagnostics: WebStorageDiagnostics | null;
   notificationPermission: NotificationPermissionState;
   notificationStatusNote: string;
+  dismissedTips: string[];
   profile: StudentProfile | null;
   preferences: UserPreferences;
   subjects: AcademicSubject[];
@@ -74,10 +82,13 @@ export interface SemlyState {
 
 interface SemlyContextValue extends SemlyState {
   activeVersion: TimetableVersion | null;
+  upcomingVersion: TimetableVersion | null;
+  dismissTip: (tipId: ContextualTipId) => Promise<void>;
+  resetTips: () => Promise<void>;
   dismissToast: () => void;
   showToast: (msg: string) => void;
   signInWithEmail: (email: string, password: string) => Promise<{ error?: string }>;
-  signUpWithEmail: (email: string, password: string) => Promise<{ error?: string; needsConfirmation?: boolean }>;
+  signUpWithEmail: (email: string, password: string) => Promise<{ error?: string }>;
   sendPasswordReset: (email: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   syncNow: () => Promise<void>;
@@ -112,6 +123,7 @@ interface SemlyContextValue extends SemlyState {
     attendanceTaken: boolean;
     credited: boolean;
     weight?: number;
+    attendanceCategory?: AttendanceRecord['attendanceCategory'];
     notes?: string;
   }) => Promise<void>;
   saveCalendarEvent: (
@@ -164,6 +176,7 @@ export function SemlyProvider({ children }: { children: React.ReactNode }) {
     storageDiagnostics: null,
     notificationPermission: 'prompt',
     notificationStatusNote: '',
+    dismissedTips: [],
     profile: null,
     preferences: DEFAULT_USER_PREFERENCES,
     subjects: [],
@@ -193,6 +206,7 @@ export function SemlyProvider({ children }: { children: React.ReactNode }) {
       syncOperations,
       lastSyncAt,
       syncConflicts,
+      rawDismissedTips,
     ] = await Promise.all([
       adapter.getStudentProfile(),
       adapter.getUserPreferences(),
@@ -207,13 +221,25 @@ export function SemlyProvider({ children }: { children: React.ReactNode }) {
       adapter.listSyncOperations(),
       getLastSyncAt(adapter),
       getStoredConflicts(adapter),
+      adapter.getMeta('semly_dismissed_tips_v1'),
     ]);
+
+    let dismissedTips: string[] = [];
+    if (rawDismissedTips) {
+      try {
+        const parsed = JSON.parse(rawDismissedTips);
+        if (Array.isArray(parsed)) dismissedTips = parsed.map(String);
+      } catch {
+        dismissedTips = [];
+      }
+    }
 
     setState((prev) => ({
       ...prev,
       isReady: true,
       error: null,
       storageBackend: adapter.backendName,
+      dismissedTips,
       profile,
       preferences: preferences ?? DEFAULT_USER_PREFERENCES,
       subjects,
@@ -265,7 +291,7 @@ export function SemlyProvider({ children }: { children: React.ReactNode }) {
       try {
         const adapter = await getStorageAdapter();
         activeAdapter = adapter;
-        await seedDemoDataIfNeeded(adapter);
+        await ensureCleanInitialProfile(adapter);
         const diagnostics = isNativePlatform() ? null : await requestPersistentWebStorage();
         if (!mounted) return;
         setStorage(adapter);
@@ -360,6 +386,10 @@ export function SemlyProvider({ children }: { children: React.ReactNode }) {
       const perm = await getNotificationPermissionStatus();
       const res = await syncLocalNotifications({
         preferences: state.preferences,
+        subjects: state.subjects,
+        timetableVersions: state.timetableVersions,
+        timetableEntries: state.timetableEntries,
+        attendanceRecords: state.attendanceRecords,
         messMeals: state.messMeals,
         foodPreferences: state.foodPreferences,
         calendarEvents: state.calendarEvents,
@@ -396,12 +426,32 @@ export function SemlyProvider({ children }: { children: React.ReactNode }) {
     [service, storage, refreshFromStorage]
   );
 
-  const activeVersion =
-    state.timetableVersions.find((v) => v.isActive) ?? state.timetableVersions[0] ?? null;
+  const todayKey = todayDateKey();
+  const activeVersion = activeVersionForDate(
+    state.timetableVersions.filter((v) => v.effectiveFromDateKey <= todayKey),
+    todayKey
+  );
+  const upcomingVersion =
+    state.timetableVersions
+      .filter((v) => v.effectiveFromDateKey > todayKey)
+      .sort((a, b) => a.effectiveFromDateKey - b.effectiveFromDateKey)[0] ?? null;
 
   const value: SemlyContextValue = {
     ...state,
     activeVersion,
+    upcomingVersion,
+    dismissTip: async (tipId) => {
+      if (!storage) return;
+      const next = Array.from(new Set([...state.dismissedTips, tipId]));
+      await storage.setMeta('semly_dismissed_tips_v1', JSON.stringify(next));
+      setState((prev) => ({ ...prev, dismissedTips: next }));
+    },
+    resetTips: async () => {
+      if (!storage) return;
+      await storage.setMeta('semly_dismissed_tips_v1', '[]');
+      setState((prev) => ({ ...prev, dismissedTips: [] }));
+      showToast('Contextual tips will be shown again.');
+    },
     dismissToast,
     showToast,
     signInWithEmail: async (email, password) => {
@@ -415,10 +465,16 @@ export function SemlyProvider({ children }: { children: React.ReactNode }) {
     signUpWithEmail: async (email, password) => {
       const supabase = getSupabaseClient();
       if (!supabase) return { error: 'Supabase is not configured.' };
-      const { data, error } = await supabase.auth.signUp({ email, password });
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+      });
       if (error) return { error: error.message };
       if (!data.session) {
-        return { needsConfirmation: true };
+        return {
+          error:
+            'Account created, but email confirmation is still enabled in Supabase Dashboard. Disable "Confirm email" under Authentication -> Providers -> Email.',
+        };
       }
       showToast('Account created and signed in.');
       return {};
@@ -545,6 +601,10 @@ export function SemlyProvider({ children }: { children: React.ReactNode }) {
       const perm = await requestNotificationPermission();
       const res = await syncLocalNotifications({
         preferences: state.preferences,
+        subjects: state.subjects,
+        timetableVersions: state.timetableVersions,
+        timetableEntries: state.timetableEntries,
+        attendanceRecords: state.attendanceRecords,
         messMeals: state.messMeals,
         foodPreferences: state.foodPreferences,
         calendarEvents: state.calendarEvents,

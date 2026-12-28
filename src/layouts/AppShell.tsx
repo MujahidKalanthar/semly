@@ -1,14 +1,16 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CalendarDays,
   CheckCircle2,
   CheckSquare,
   Home,
+  LifeBuoy,
   User,
   Utensils,
   WifiOff,
   X,
 } from 'lucide-react';
+import { SupportModal } from '@/components/SupportModal';
 import { Badge } from '@/components/ui/Primitives';
 import { useSemlyStore } from '@/hooks/useSemlyStore';
 import type { SemlyNavTab } from '@/types/semly';
@@ -36,6 +38,7 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const { isOnline, profile, toastMessage, dismissToast } = useSemlyStore();
+  const [supportOpen, setSupportOpen] = useState(false);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -96,6 +99,14 @@ export function AppShell({
               Demo Workspace
             </Badge>
           )}
+          <button
+            type="button"
+            onClick={() => setSupportOpen(true)}
+            className="flex min-h-[38px] w-full items-center gap-2.5 rounded-[10px] px-3 text-xs font-medium text-ink-secondary transition-colors duration-120 hover:bg-surface/60 hover:text-ink"
+          >
+            <LifeBuoy className="h-4 w-4 shrink-0" />
+            <span>Support / Report Issue</span>
+          </button>
         </div>
       </aside>
 
@@ -120,6 +131,14 @@ export function AppShell({
               </Badge>
             )}
             {profile?.isDemoData && <Badge tone="clay">Demo</Badge>}
+            <button
+              type="button"
+              onClick={() => setSupportOpen(true)}
+              aria-label="Support and report an issue"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-ink-secondary hover:bg-subtle hover:text-ink"
+            >
+              <LifeBuoy className="h-4 w-4" />
+            </button>
           </div>
         </header>
 
@@ -171,6 +190,7 @@ export function AppShell({
           </div>
         )}
       </div>
+      <SupportModal open={supportOpen} onClose={() => setSupportOpen(false)} />
     </div>
   );
 }
