@@ -16,9 +16,16 @@ function SemlyRouter() {
 
   if (!isReady) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-canvas px-4 text-ink">
-        <div className="h-7 w-7 animate-spin rounded-full border-2 border-border-default border-t-accent" />
-        <p className="text-sm text-muted">Loading local SEMLY workspace...</p>
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-canvas px-4 text-ink">
+        <img
+          src="/icons/icon-192.png"
+          alt="SEMLY"
+          className="shadow-semly-card h-14 w-14 rounded-[18px] object-cover"
+        />
+        <div className="flex items-center gap-2.5 text-sm font-medium text-muted">
+          <div className="h-4 w-4 animate-spin rounded-full border-2 border-border-default border-t-accent" />
+          Loading your SEMLY workspace...
+        </div>
       </div>
     );
   }
@@ -28,7 +35,7 @@ function SemlyRouter() {
       <div className="flex min-h-screen items-center justify-center bg-canvas p-6 text-ink">
         <div
           role="alert"
-          className="max-w-md rounded-[14px] border border-danger/30 bg-surface p-6"
+          className="shadow-semly-card max-w-md rounded-[24px] border border-danger/30 bg-surface p-6"
         >
           <h1 className="font-display text-lg font-semibold text-danger">
             Local Storage Error

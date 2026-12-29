@@ -3,16 +3,19 @@ import {
   ArrowRight,
   Calendar,
   CheckCircle2,
+  Clock,
   Heart,
   MapPin,
   Plus,
+  Utensils,
 } from 'lucide-react';
 import { ContextualTip } from '@/components/ContextualTip';
 import {
   Badge,
   Button,
-  Card,
+  CircularProgressRing,
   EmptyState,
+  ProgressBar,
   SectionHeader,
   SUBJECT_ACCENT_HEX,
 } from '@/components/ui/Primitives';
@@ -25,7 +28,6 @@ import { useSemlyStore } from '@/hooks/useSemlyStore';
 import type { SemlyNavTab } from '@/types/semly';
 import {
   currentMinutesOfDay,
-  dayName,
   formatDateKey,
   formatMinutes,
   getGreeting,
@@ -65,6 +67,10 @@ export function HomePage({ onNavigate }: { onNavigate: (tab: SemlyNavTab) => voi
   const checkedInCount = activeTodayClasses.filter(
     (i) => i.existingRecord && i.existingRecord.status !== 'PENDING'
   ).length;
+  const checkInPercent =
+    activeTodayClasses.length > 0
+      ? Math.round((checkedInCount / activeTodayClasses.length) * 100)
+      : 100;
 
   const subjectSummaries = subjects.map((sub) =>
     calculateSubjectAttendance(sub, attendanceRecords, defaultThreshold, timetableEntries)
@@ -72,6 +78,11 @@ export function HomePage({ onNavigate }: { onNavigate: (tab: SemlyNavTab) => voi
   const attentionSubjects = subjectSummaries.filter(
     (s) => !s.isExempt && (s.health === 'CRITICAL' || s.health === 'AT_RISK')
   );
+  const trackedSummaries = subjectSummaries.filter((s) => !s.isExempt && s.percentage !== null);
+  const overallAvg =
+    trackedSummaries.length > 0
+      ? trackedSummaries.reduce((sum, s) => sum + (s.percentage ?? 0), 0) / trackedSummaries.length
+      : null;
 
   const upcomingExceptions = calendarEvents
     .filter((e) => e.endDateKey >= todayKey)
@@ -84,277 +95,347 @@ export function HomePage({ onNavigate }: { onNavigate: (tab: SemlyNavTab) => voi
 
   const upcomingFavs = findUpcomingFavouriteMatches(messMeals, foodPreferences, 1, todayKey);
   const firstName = profile?.name?.split(' ')[0] || 'Student';
+  const initials = (profile?.name || 'S')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join('');
 
   return (
-    <div className="space-y-8">
-      {/* Editorial Greeting & Primary Daily Action */}
-      <header className="flex flex-col justify-between gap-4 border-b border-border-subtle pb-6 sm:flex-row sm:items-end">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.05em] text-clay">
-            {formatDateKey(todayKey)}
-          </p>
-          <h1 className="mt-1 font-display text-[1.75rem] font-semibold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[2rem] sm:leading-[1.1]">
-            {getGreeting()}, {firstName}
-          </h1>
-          <p className="mt-1 text-sm text-ink-secondary">
-            {[profile?.academicYear, profile?.currentSemester, profile?.department, profile?.section]
-              .filter(Boolean)
-              .join(' · ') || 'Your daily academic and mess planner'}
-          </p>
+    <div className="space-y-6 sm:space-y-7">
+      {/* Greeting Header (To-Do List Reference inspired) */}
+      <header className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <button
+            type="button"
+            onClick={() => onNavigate('profile')}
+            aria-label="Open profile"
+            className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent-subtle font-display text-base font-bold text-accent-text shadow-xs transition-transform active:scale-[0.95]"
+          >
+            {initials || 'S'}
+          </button>
+          <div className="min-w-0">
+            <p className="text-[12px] font-medium text-muted">
+              {getGreeting()} · {formatDateKey(todayKey)}
+            </p>
+            <h1 className="truncate font-display text-[1.4rem] font-bold leading-tight tracking-[-0.025em] text-ink sm:text-[1.7rem]">
+              {firstName}
+            </h1>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={() => onNavigate('attendance')}>
-            <CheckCircle2 className="h-4 w-4" /> Daily Check-in
-          </Button>
-          <Button
-            variant="outline"
-            className="px-3"
-            onClick={() => onNavigate('academic')}
-          >
-            Timetable
-          </Button>
-          <Button
-            variant="outline"
-            className="px-3"
-            onClick={() => onNavigate('mess')}
-          >
-            Mess
-          </Button>
-        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('academic')}
+          className="hidden shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-3.5 py-2 text-[12px] font-semibold text-ink-secondary shadow-xs transition-colors hover:bg-subtle hover:text-ink sm:inline-flex"
+        >
+          <Calendar className="h-3.5 w-3.5 text-accent-text" />
+          {[profile?.currentSemester, profile?.section].filter(Boolean).join(' · ') || 'Timetable'}
+        </button>
       </header>
+
+      {/* Hero Progress Card (To-Do List saturated card + circular ring) */}
+      <section className="animate-semly-enter shadow-semly-hero relative overflow-hidden rounded-[28px] bg-accent p-5 text-on-accent sm:p-6">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/10"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-14 left-12 h-32 w-32 rounded-full bg-black/8"
+        />
+
+        <div className="relative flex items-center justify-between gap-4">
+          <div className="min-w-0 space-y-3">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-on-accent/15 px-3 py-1 text-[11px] font-semibold tracking-wide">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              {todaySchedule.blockingException
+                ? todaySchedule.blockingException.type.replaceAll('_', ' ')
+                : activeTodayClasses.length > 0
+                  ? `${checkedInCount} of ${activeTodayClasses.length} checked in`
+                  : 'Clear schedule today'}
+            </div>
+
+            <div className="space-y-1">
+              <h2 className="font-display text-[1.25rem] font-bold leading-snug tracking-[-0.02em] sm:text-[1.45rem]">
+                {todaySchedule.blockingException
+                  ? todaySchedule.blockingException.title
+                  : nextClass
+                    ? nextClass.subject.name
+                    : activeTodayClasses.length > 0
+                      ? 'All classes wrapped up'
+                      : 'No classes scheduled today'}
+              </h2>
+              <p className="text-[13px] opacity-85">
+                {todaySchedule.blockingException
+                  ? todaySchedule.blockingException.note || 'Regular classes are suspended today.'
+                  : nextClass
+                    ? `${formatMinutes(nextClass.startTimeMinutes)} – ${formatMinutes(nextClass.endTimeMinutes)}${nextClass.room ? ` · ${nextClass.room}` : ''}`
+                    : 'Review your attendance check-in or tomorrow’s timetable.'}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => onNavigate('attendance')}
+                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full bg-on-accent px-4 py-2 text-[13px] font-bold text-accent shadow-xs transition-transform duration-150 active:scale-[0.96]"
+              >
+                Daily Check-in
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('academic')}
+                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1 rounded-full bg-on-accent/15 px-3.5 py-2 text-[13px] font-semibold text-on-accent transition-colors hover:bg-on-accent/25"
+              >
+                Timetable
+              </button>
+            </div>
+          </div>
+
+          <div className="shrink-0">
+            <CircularProgressRing
+              percent={activeTodayClasses.length > 0 ? checkInPercent : overallAvg ?? 0}
+              size={84}
+              strokeWidth={7}
+              color="var(--color-text-on-accent)"
+              trackColor="rgba(255,255,255,0.22)"
+              label={
+                activeTodayClasses.length > 0
+                  ? `${checkInPercent}%`
+                  : overallAvg !== null
+                    ? `${Math.round(overallAvg)}%`
+                    : '—'
+              }
+              labelClassName="text-[15px] font-bold text-on-accent"
+            />
+          </div>
+        </div>
+      </section>
 
       <ContextualTip
         id="dashboard"
-        title="Welcome to your daily overview"
-        body="See today's classes, attendance status, upcoming calendar events, and mess menu in one place. Use Daily Check-in each evening to stay on top of attendance."
+        title="Your daily student hub"
+        body="See today's classes, attendance rings, upcoming calendar exceptions, and hostel mess menu in one place. Use Daily Check-in each evening to stay on track."
       />
 
-      {/* Dominant Today Summary + Secondary Signals */}
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Dominant Today Focus */}
-        <Card className="flex flex-col justify-between lg:col-span-7">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.05em] text-muted">
-                Up Next
-              </span>
-              <span className="font-mono-data text-xs text-muted tabular-nums-data">
-                Check-in {checkedInCount}/{activeTodayClasses.length} logged
+      {/* Quick Glance Tinted Cards Strip (To-Do List "In Progress" inspired) */}
+      <section className="animate-semly-enter-delay-1 space-y-3">
+        <SectionHeader title="At a Glance" />
+        <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3">
+          {/* Overall Attendance Card */}
+          <button
+            type="button"
+            onClick={() => onNavigate('attendance')}
+            className="shadow-semly-card flex w-[76vw] max-w-[280px] shrink-0 cursor-pointer flex-col justify-between gap-4 rounded-[22px] border border-border-subtle/70 bg-tint-sage p-4 text-left transition-transform duration-150 active:scale-[0.98] sm:w-auto sm:max-w-none"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-accent-text">
+                  Attendance
+                </div>
+                <div className="mt-1 font-display text-[1.05rem] font-bold leading-snug text-ink">
+                  {overallAvg !== null ? `${overallAvg.toFixed(1)}% Average` : 'No logs yet'}
+                </div>
+                <div className="mt-0.5 text-[12px] text-ink-secondary">
+                  {attentionSubjects.length > 0
+                    ? `${attentionSubjects.length} subject${attentionSubjects.length === 1 ? '' : 's'} below target`
+                    : `Target ${defaultThreshold}% compliant`}
+                </div>
+              </div>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-surface text-accent-text shadow-xs">
+                <CheckCircle2 className="h-4 w-4" />
               </span>
             </div>
+            <ProgressBar
+              percent={overallAvg ?? 0}
+              color={
+                attentionSubjects.some((s) => s.health === 'CRITICAL')
+                  ? 'var(--color-danger-text)'
+                  : attentionSubjects.length > 0
+                    ? 'var(--color-warning-text)'
+                    : 'var(--color-accent-solid)'
+              }
+              trackColor="var(--color-surface)"
+              height={6}
+            />
+          </button>
 
-            {todaySchedule.blockingException ? (
-              <div className="space-y-2">
-                <Badge tone="clay">
-                  {todaySchedule.blockingException.type.replaceAll('_', ' ')}
-                </Badge>
-                <div className="font-display text-xl font-semibold text-ink">
-                  {todaySchedule.blockingException.title}
+          {/* Next Meal Card */}
+          <button
+            type="button"
+            onClick={() => onNavigate('mess')}
+            className="shadow-semly-card flex w-[76vw] max-w-[280px] shrink-0 cursor-pointer flex-col justify-between gap-4 rounded-[22px] border border-border-subtle/70 bg-tint-clay p-4 text-left transition-transform duration-150 active:scale-[0.98] sm:w-auto sm:max-w-none"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-clay">
+                  {nextMeal ? `Next Meal · ${formatMinutes(nextMeal.startTimeMinutes)}` : 'Hostel Mess'}
                 </div>
-                <p className="text-sm text-ink-secondary">
-                  {todaySchedule.blockingException.note ||
-                    'Regular classes are suspended today.'}
+                <div className="mt-1 font-display text-[1.05rem] font-bold capitalize leading-snug text-ink">
+                  {nextMeal ? nextMeal.category.toLowerCase() : 'No menu loaded'}
+                </div>
+                <p className="mt-0.5 line-clamp-2 text-[12px] text-ink-secondary">
+                  {nextMeal
+                    ? nextMeal.items.map((i) => i.name).join(', ') || 'No dishes listed'
+                    : 'Tap to upload or view weekly meals'}
                 </p>
               </div>
-            ) : nextClass ? (
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono-data text-xs font-medium text-muted">
-                    {nextClass.subject.code}
-                  </span>
-                  <Badge tone="neutral">{nextClass.sessionTypeLabel}</Badge>
-                </div>
-                <div className="font-display text-xl font-semibold text-ink">
-                  {nextClass.subject.name}
-                </div>
-                <div className="flex flex-wrap items-center gap-4 text-sm text-ink-secondary">
-                  <span className="font-mono-data tabular-nums-data">
-                    {formatMinutes(nextClass.startTimeMinutes)} –{' '}
-                    {formatMinutes(nextClass.endTimeMinutes)}
-                  </span>
-                  {nextClass.room && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5 text-muted" /> {nextClass.room}
-                    </span>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-1">
-                <div className="font-display text-lg font-semibold text-ink">
-                  No more classes today
-                </div>
-                <p className="text-sm text-muted">
-                  Review today&apos;s attendance check-in or inspect tomorrow&apos;s timetable.
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-4">
-            <button
-              type="button"
-              onClick={() => onNavigate('academic')}
-              className="inline-flex min-h-[36px] items-center gap-1.5 text-[13px] font-medium text-accent-text hover:underline"
-            >
-              View full schedule <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('attendance')}
-              className="inline-flex min-h-[36px] items-center gap-1.5 text-[13px] font-medium text-ink-secondary hover:text-ink hover:underline"
-            >
-              Log today&apos;s attendance <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </Card>
-
-        {/* Secondary Signals: Attendance & Mess */}
-        <div className="flex flex-col justify-between gap-4 lg:col-span-5">
-          {/* Attendance Signal */}
-          <div className="rounded-[14px] border border-border-subtle bg-subtle/60 p-4 sm:p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.05em] text-muted">
-                Attendance Signal
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-surface text-clay shadow-xs">
+                <Utensils className="h-4 w-4" />
               </span>
-              <Badge
-                tone={
-                  attentionSubjects.some((s) => s.health === 'CRITICAL')
-                    ? 'danger'
-                    : attentionSubjects.length > 0
-                      ? 'warning'
-                      : 'success'
-                }
-              >
-                Target {defaultThreshold}%
-              </Badge>
             </div>
-
-            {attendanceRecords.length === 0 ? (
-              <p className="mt-3 text-sm text-muted">
-                No attendance records logged yet. Start with Daily Check-in once you add your classes.
-              </p>
-            ) : attentionSubjects.length > 0 ? (
-              <ul className="mt-3 space-y-2">
-                {attentionSubjects.slice(0, 3).map((s) => (
-                  <li
-                    key={s.subject.id}
-                    className="flex items-center justify-between gap-2 text-sm"
-                  >
-                    <span className="flex min-w-0 items-center gap-2 font-medium text-ink">
-                      <AlertTriangle
-                        className={`h-3.5 w-3.5 shrink-0 ${
-                          s.health === 'CRITICAL' ? 'text-danger' : 'text-warning'
-                        }`}
-                      />
-                      <span className="truncate">{s.subject.code} · {s.subject.name}</span>
-                    </span>
-                    <span className="font-mono-data shrink-0 text-xs text-ink-secondary tabular-nums-data">
-                      {s.percentage?.toFixed(0)}%{' '}
-                      {s.health === 'CRITICAL'
-                        ? `(need ${s.classesNeededForThreshold})`
-                        : `(miss ${s.classesCanMissSafely})`}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-sm font-medium text-success">
-                All subjects are currently above your {defaultThreshold}% target.
-              </p>
-            )}
-
-            <button
-              type="button"
-              onClick={() => onNavigate('attendance')}
-              className="mt-3 inline-flex min-h-[36px] items-center gap-1 text-[13px] font-medium text-accent-text hover:underline"
-            >
-              Subject breakdown <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-
-          {/* Mess Signal */}
-          <div className="rounded-[14px] border border-border-subtle bg-subtle/60 p-4 sm:p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.05em] text-muted">
-                Next Meal
-              </span>
-              {nextMeal && (
-                <span className="font-mono-data text-xs text-muted tabular-nums-data">
-                  {formatMinutes(nextMeal.startTimeMinutes)}
-                </span>
-              )}
-            </div>
-
-            {nextMeal ? (
-              <div className="mt-2">
-                <div className="font-display text-base font-semibold capitalize text-ink">
-                  {nextMeal.category.toLowerCase()}
-                </div>
-                <p className="mt-1 text-sm text-ink-secondary">
-                  {nextMeal.items.map((i) => i.name).join(', ') || 'No dishes listed'}
-                </p>
-              </div>
-            ) : (
-              <p className="mt-2 text-sm text-muted">No meals loaded for today.</p>
-            )}
-
-            {upcomingFavs.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {upcomingFavs.slice(0, 3).map((fav) => (
-                  <Badge
-                    key={`${fav.dateKey}-${fav.category}-${fav.dishName}`}
-                    tone="accent"
-                  >
+            {upcomingFavs.length > 0 ? (
+              <div className="flex flex-wrap gap-1">
+                {upcomingFavs.slice(0, 2).map((fav) => (
+                  <Badge key={`${fav.dateKey}-${fav.category}-${fav.dishName}`} tone="accent">
                     <Heart className="h-3 w-3 fill-current" />
-                    {fav.dishName} ({fav.dateKey === todayKey ? 'Today' : dayName(fav.dayOfWeek, true)})
+                    {fav.dishName}
                   </Badge>
                 ))}
               </div>
+            ) : (
+              <ProgressBar
+                percent={todayMeals.length > 0 ? 100 : 0}
+                color="var(--color-accent-secondary-text)"
+                trackColor="var(--color-surface)"
+                height={6}
+              />
             )}
+          </button>
 
-            <button
-              type="button"
-              onClick={() => onNavigate('mess')}
-              className="mt-3 inline-flex min-h-[36px] items-center gap-1 text-[13px] font-medium text-accent-text hover:underline"
-            >
-              Today&apos;s mess menu <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
+          {/* Timetable / Version Card */}
+          <button
+            type="button"
+            onClick={() => onNavigate('academic')}
+            className="shadow-semly-card hidden w-[76vw] max-w-[280px] shrink-0 cursor-pointer flex-col justify-between gap-4 rounded-[22px] border border-border-subtle/70 bg-tint-sky p-4 text-left transition-transform duration-150 active:scale-[0.98] sm:w-auto sm:max-w-none lg:flex"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-info">
+                  Timetable
+                </div>
+                <div className="mt-1 truncate font-display text-[1.05rem] font-bold leading-snug text-ink">
+                  {activeVersion ? activeVersion.label : 'No active timetable'}
+                </div>
+                <div className="mt-0.5 text-[12px] text-ink-secondary">
+                  {subjects.length} subjects · {activeTodayClasses.length} classes today
+                </div>
+              </div>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-surface text-info shadow-xs">
+                <Calendar className="h-4 w-4" />
+              </span>
+            </div>
+            <ProgressBar
+              percent={activeTodayClasses.length > 0 ? checkInPercent : 0}
+              color="var(--color-info-text)"
+              trackColor="var(--color-surface)"
+              height={6}
+            />
+          </button>
         </div>
-      </div>
+      </section>
 
-      {/* Today's Schedule (Clean list with hairline separators instead of repeated cards) */}
-      <section className="space-y-3">
+      {/* Attention Subjects with Circular Progress Rings (To-Do List "Task Groups" inspired) */}
+      {attentionSubjects.length > 0 && (
+        <section className="animate-semly-enter-delay-1 space-y-3">
+          <SectionHeader
+            title="Needs Attention"
+            count={attentionSubjects.length}
+            action={
+              <button
+                type="button"
+                onClick={() => onNavigate('attendance')}
+                className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-full px-3 text-[13px] font-semibold text-accent-text hover:bg-accent-subtle"
+              >
+                See all <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            }
+          />
+          <div className="space-y-2.5">
+            {attentionSubjects.slice(0, 3).map((s) => {
+              const isCritical = s.health === 'CRITICAL';
+              const ringColor = isCritical
+                ? 'var(--color-danger-text)'
+                : 'var(--color-warning-text)';
+              return (
+                <button
+                  key={s.subject.id}
+                  type="button"
+                  onClick={() => onNavigate('attendance')}
+                  className="shadow-semly-card flex w-full cursor-pointer items-center justify-between gap-3 rounded-[20px] border border-border-subtle/80 bg-surface p-3.5 text-left transition-[transform,box-shadow] duration-150 hover:shadow-md active:scale-[0.99]"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] ${
+                        isCritical ? 'bg-danger-bg text-danger' : 'bg-warning-bg text-warning'
+                      }`}
+                    >
+                      <AlertTriangle className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="truncate font-display text-[15px] font-semibold text-ink">
+                        {s.subject.name}
+                      </div>
+                      <div className="mt-0.5 text-[12px] text-muted">
+                        <span className="font-mono-data">{s.subject.code}</span> ·{' '}
+                        {isCritical
+                          ? `Need ${s.classesNeededForThreshold} more to reach ${defaultThreshold}%`
+                          : `Can safely miss ${s.classesCanMissSafely}`}
+                      </div>
+                    </div>
+                  </div>
+                  <CircularProgressRing
+                    percent={s.percentage ?? 0}
+                    size={50}
+                    strokeWidth={4.5}
+                    color={ringColor}
+                    trackColor="var(--color-subtle)"
+                    label={`${Math.round(s.percentage ?? 0)}%`}
+                  />
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Today's Schedule (Elevated individual cards, To-Do List inspired) */}
+      <section className="animate-semly-enter-delay-2 space-y-3">
         <SectionHeader
           title="Today's Schedule"
+          count={todaySchedule.blockingException ? 0 : todaySchedule.items.length}
           subtitle={
             activeVersion ? `${activeVersion.label} (v${activeVersion.versionNumber})` : undefined
           }
           action={
-            <Button size="sm" variant="ghost" onClick={() => onNavigate('academic')}>
+            <Button size="sm" variant="secondary" onClick={() => onNavigate('academic')}>
               <Plus className="h-4 w-4" /> Edit
             </Button>
           }
         />
 
         {todaySchedule.blockingException ? (
-          <div className="rounded-[14px] border border-border-subtle bg-surface p-4">
-            <p className="text-sm font-medium text-ink">{todaySchedule.blockingException.title}</p>
-            <p className="mt-1 text-sm text-muted">
+          <div className="shadow-semly-card rounded-[22px] border border-border-subtle/80 bg-tint-clay p-4">
+            <Badge tone="clay">{todaySchedule.blockingException.type.replaceAll('_', ' ')}</Badge>
+            <p className="mt-2 font-display text-[16px] font-semibold text-ink">
+              {todaySchedule.blockingException.title}
+            </p>
+            <p className="mt-1 text-[13px] text-ink-secondary">
               {todaySchedule.blockingException.note ||
                 'Scheduled academic exception blocks regular classes today.'}
             </p>
           </div>
         ) : todaySchedule.items.length === 0 ? (
           <EmptyState
-            icon={<Calendar className="h-5 w-5" />}
+            icon={<Calendar className="h-6 w-6" />}
             title="No classes today"
             description="No classes are scheduled for today in your active timetable."
           />
         ) : (
-          <div className="divide-y divide-border-subtle rounded-[14px] border border-border-subtle bg-surface">
+          <div className="space-y-2.5">
             {todaySchedule.items.map((item) => {
               const accent =
                 SUBJECT_ACCENT_HEX[item.subject.colorIndex % SUBJECT_ACCENT_HEX.length];
@@ -374,39 +455,43 @@ export function HomePage({ onNavigate }: { onNavigate: (tab: SemlyNavTab) => voi
               return (
                 <div
                   key={item.sessionId}
-                  className="flex flex-col justify-between gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5"
+                  className="shadow-semly-card flex items-stretch justify-between gap-3 rounded-[20px] border border-border-subtle/80 bg-surface p-3.5 sm:p-4"
                 >
-                  <div className="flex min-w-0 items-center gap-3.5">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
                     <div
-                      className="h-9 w-[3px] shrink-0 rounded-full"
+                      className="h-11 w-1 shrink-0 rounded-full"
                       style={{ backgroundColor: accent }}
                     />
-                    <div className="font-mono-data w-24 shrink-0 text-xs text-ink-secondary tabular-nums-data">
-                      {formatMinutes(item.startTimeMinutes)}
-                      <div className="text-muted">{formatMinutes(item.endTimeMinutes)}</div>
-                    </div>
-                    <div className="min-w-0">
-                      <div className="truncate font-medium text-ink">{item.subject.name}</div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-medium text-muted">
                         <span className="font-mono-data">{item.subject.code}</span>
                         <span>·</span>
                         <span>{item.sessionTypeLabel}</span>
+                      </div>
+                      <div className="truncate font-display text-[15px] font-semibold text-ink">
+                        {item.subject.name}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-ink-secondary">
+                        <span className="font-mono-data inline-flex items-center gap-1 tabular-nums-data">
+                          <Clock className="h-3 w-3 text-muted" />
+                          {formatMinutes(item.startTimeMinutes)} – {formatMinutes(item.endTimeMinutes)}
+                        </span>
                         {item.room && (
-                          <>
-                            <span>·</span>
-                            <span>{item.room}</span>
-                          </>
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="h-3 w-3 text-muted" />
+                            {item.room}
+                          </span>
                         )}
                       </div>
                     </div>
                   </div>
-                  <div className="self-start sm:self-center">
+                  <div className="flex shrink-0 flex-col items-end justify-between gap-2">
                     <Badge tone={statusTone}>
                       {item.isCancelledByException
                         ? 'Cancelled'
                         : rec
                           ? rec.status.replaceAll('_', ' ')
-                          : 'Pending check-in'}
+                          : 'Pending'}
                     </Badge>
                   </div>
                 </div>
@@ -416,24 +501,24 @@ export function HomePage({ onNavigate }: { onNavigate: (tab: SemlyNavTab) => voi
         )}
       </section>
 
-      {/* Compact Upcoming Calendar Exceptions */}
+      {/* Upcoming Academic Calendar */}
       {upcomingExceptions.length > 0 && (
         <section className="space-y-3">
-          <SectionHeader title="Upcoming Academic Calendar" />
-          <div className="divide-y divide-border-subtle rounded-[14px] border border-border-subtle bg-surface">
+          <SectionHeader title="Upcoming Calendar" count={upcomingExceptions.length} />
+          <div className="shadow-semly-card divide-y divide-border-subtle overflow-hidden rounded-[22px] border border-border-subtle/80 bg-surface">
             {upcomingExceptions.map((evt) => (
               <div
                 key={evt.id}
-                className="flex flex-col justify-between gap-2 px-4 py-3 sm:flex-row sm:items-center sm:px-5"
+                className="flex flex-col justify-between gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5"
               >
-                <div className="min-w-0 space-y-0.5">
+                <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone="clay">{evt.type.replaceAll('_', ' ')}</Badge>
                     <span className="font-medium text-ink">{evt.title}</span>
                   </div>
-                  {evt.note && <p className="text-xs text-muted">{evt.note}</p>}
+                  {evt.note && <p className="text-[12px] text-muted">{evt.note}</p>}
                 </div>
-                <span className="font-mono-data shrink-0 text-xs text-ink-secondary tabular-nums-data">
+                <span className="font-mono-data shrink-0 text-[12px] text-ink-secondary tabular-nums-data">
                   {formatDateKey(evt.startDateKey)}
                   {evt.endDateKey !== evt.startDateKey ? ` – ${formatDateKey(evt.endDateKey)}` : ''}
                 </span>

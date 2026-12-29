@@ -1,13 +1,25 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, LogIn } from 'lucide-react';
 import { AuthModal } from '@/components/AuthModal';
+import { OnboardingCarousel } from '@/components/OnboardingCarousel';
 import { Button, Card, InputField, SelectField, ToggleSwitch } from '@/components/ui/Primitives';
 import { useSemlyStore } from '@/hooks/useSemlyStore';
 import { getAcademicYearOptions, SEMESTER_OPTIONS } from '@/utils/academicOptions';
 
+const CAROUSEL_SEEN_KEY = 'semly_onboarding_carousel_seen';
+
+function hasSeenCarousel(): boolean {
+  try {
+    return window.localStorage.getItem(CAROUSEL_SEEN_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 export function OnboardingPage() {
   const { profile, preferences, authUser, supabaseConfigured, completeOnboarding } =
     useSemlyStore();
+  const [showCarousel, setShowCarousel] = useState(() => !hasSeenCarousel());
   const [step, setStep] = useState(0);
   const [authOpen, setAuthOpen] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -64,57 +76,83 @@ export function OnboardingPage() {
     );
   };
 
+  const finishCarousel = () => {
+    try {
+      window.localStorage.setItem(CAROUSEL_SEEN_KEY, 'true');
+    } catch {
+      // ignore storage quota errors
+    }
+    setShowCarousel(false);
+  };
+
+  if (showCarousel) {
+    return <OnboardingCarousel onComplete={finishCarousel} />;
+  }
+
   return (
-    <div className="min-h-screen bg-canvas px-4 py-8 text-ink sm:py-12">
-      <div className="mx-auto max-w-lg space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <img
-              src="/icons/icon-192.png"
-              alt="SEMLY"
-              className="h-9 w-9 rounded-[8px] object-cover"
-            />
-            <div>
-              <h1 className="font-display text-xl font-semibold tracking-[-0.02em] text-ink">
-                Welcome to SEMLY
-              </h1>
-              <p className="font-mono-data text-xs text-muted">Step {step + 1} of 3</p>
-            </div>
-          </div>
+    <div className="flex min-h-dvh flex-col justify-center bg-canvas px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-[calc(2rem+env(safe-area-inset-top))] text-ink">
+      <div className="animate-semly-enter mx-auto w-full max-w-lg space-y-6">
+        {/* Centered Brand Header (inspired by Trackizer & To-Do List onboarding) */}
+        <div className="flex flex-col items-center text-center">
+          <img
+            src="/icons/icon-192.png"
+            alt="SEMLY"
+            className="shadow-semly-card h-16 w-16 rounded-[20px] object-cover"
+          />
+          <h1 className="mt-4 font-display text-[1.75rem] font-bold tracking-[-0.025em] text-ink">
+            Welcome to SEMLY
+          </h1>
+          <p className="mt-1 max-w-xs text-[13px] text-muted">
+            Your calm, Android-first academic timetable, attendance, and mess manager.
+          </p>
 
           {supabaseConfigured && !authUser && (
-            <Button variant="outline" size="sm" onClick={() => setAuthOpen(true)}>
-              <LogIn className="h-3.5 w-3.5" /> Sign In
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-4"
+              onClick={() => setAuthOpen(true)}
+            >
+              <LogIn className="h-3.5 w-3.5" /> I already have an account
             </Button>
           )}
         </div>
 
         <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
 
+        {/* Step Indicator Pills */}
         <div
           role="progressbar"
           aria-valuenow={step + 1}
           aria-valuemin={1}
           aria-valuemax={3}
           aria-label="Onboarding progress"
-          className="h-1.5 w-full overflow-hidden rounded-full bg-subtle"
+          className="flex items-center justify-center gap-2"
         >
-          <div
-            className="h-full bg-accent transition-[width] duration-150 ease-out"
-            style={{ width: `${((step + 1) / 3) * 100}%` }}
-          />
+          {[0, 1, 2].map((i) => (
+            <span
+              key={i}
+              className={`h-2 rounded-full transition-[width,background-color] duration-250 ease-out ${
+                i === step
+                  ? 'w-8 bg-accent'
+                  : i < step
+                    ? 'w-2 bg-accent/55'
+                    : 'w-2 bg-border-default'
+              }`}
+            />
+          ))}
         </div>
 
-        <Card className="space-y-5 p-5 sm:p-6">
+        <Card className="space-y-5 rounded-[28px] p-5 sm:p-6">
           {step === 0 && (
             <div className="space-y-4">
               <div>
-                <h2 className="font-display text-lg font-semibold text-ink">
+                <h2 className="font-display text-[1.2rem] font-bold text-ink">
                   Student &amp; College Info
                 </h2>
-                <p className="mt-1 text-sm text-muted">
-                  Your details are stored locally on your device first and can be updated anytime in
-                  Profile &amp; Settings.
+                <p className="mt-1 text-[13px] text-muted">
+                  Stored locally on your device first. You can update these anytime in Profile &amp;
+                  Settings.
                 </p>
               </div>
               <InputField
@@ -141,12 +179,11 @@ export function OnboardingPage() {
           {step === 1 && (
             <div className="space-y-4">
               <div>
-                <h2 className="font-display text-lg font-semibold text-ink">
+                <h2 className="font-display text-[1.2rem] font-bold text-ink">
                   Academic Setup
                 </h2>
-                <p className="mt-1 text-sm text-muted">
-                  Select your academic year and current semester so SEMLY can organise your
-                  schedule accurately.
+                <p className="mt-1 text-[13px] text-muted">
+                  Select your academic year and current semester to organise your schedule.
                 </p>
               </div>
 
@@ -193,12 +230,12 @@ export function OnboardingPage() {
                 placeholder="Optional"
               />
 
-              <div className="space-y-2 pt-1">
+              <div className="space-y-2 rounded-[18px] bg-subtle/60 p-4">
                 <div className="flex items-center justify-between text-sm">
-                  <label htmlFor="threshold-range" className="font-medium text-ink">
-                    Attendance Eligibility Target
+                  <label htmlFor="threshold-range" className="font-semibold text-ink">
+                    Attendance Target
                   </label>
-                  <span className="font-mono-data font-semibold text-accent-text">
+                  <span className="font-mono-data rounded-full bg-accent-subtle px-2.5 py-0.5 text-[13px] font-bold text-accent-text">
                     {threshold}%
                   </span>
                 </div>
@@ -217,7 +254,7 @@ export function OnboardingPage() {
               {validationError && (
                 <p
                   role="alert"
-                  className="rounded-[10px] border border-danger/25 bg-danger-bg px-3 py-2 text-xs text-danger"
+                  className="rounded-[14px] border border-danger/25 bg-danger-bg px-3.5 py-2.5 text-[12px] text-danger"
                 >
                   {validationError}
                 </p>
@@ -228,12 +265,12 @@ export function OnboardingPage() {
           {step === 2 && (
             <div className="space-y-4">
               <div>
-                <h2 className="font-display text-lg font-semibold text-ink">
+                <h2 className="font-display text-[1.2rem] font-bold text-ink">
                   Daily Reminders
                 </h2>
-                <p className="mt-1 text-sm text-muted">
-                  Choose which reminders you would like to use. You can configure exact times and
-                  enable device permissions anytime in Profile &amp; Settings.
+                <p className="mt-1 text-[13px] text-muted">
+                  Choose which reminders to enable. Configure exact times and device permissions
+                  anytime in Profile &amp; Settings.
                 </p>
               </div>
               <div className="divide-y divide-border-subtle">
@@ -253,7 +290,7 @@ export function OnboardingPage() {
             </div>
           )}
 
-          <div className="flex items-center justify-between border-t border-border-subtle pt-4">
+          <div className="flex items-center justify-between gap-3 border-t border-border-subtle pt-4">
             {step > 0 ? (
               <Button
                 variant="outline"

@@ -42,7 +42,7 @@ export function DocumentPreviewViewer({
   const isPdf = doc.mimeType.toLowerCase().includes('pdf') || doc.displayName.toLowerCase().endsWith('.pdf');
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-[12px] border border-border-subtle bg-sunken">
+    <div className="flex flex-col overflow-hidden rounded-[20px] border border-border-subtle bg-sunken">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-surface px-3 py-2">
         <div className="flex min-w-0 items-center gap-2 text-xs font-medium text-ink">
           <FileText className="h-3.5 w-3.5 shrink-0 text-accent-text" />
@@ -56,7 +56,7 @@ export function DocumentPreviewViewer({
                 type="button"
                 aria-label="Zoom out"
                 onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-ink-secondary hover:bg-subtle hover:text-ink"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-ink-secondary hover:bg-subtle hover:text-ink"
               >
                 <ZoomOut className="h-4 w-4" />
               </button>
@@ -67,7 +67,7 @@ export function DocumentPreviewViewer({
                 type="button"
                 aria-label="Zoom in"
                 onClick={() => setZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))))}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-ink-secondary hover:bg-subtle hover:text-ink"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-ink-secondary hover:bg-subtle hover:text-ink"
               >
                 <ZoomIn className="h-4 w-4" />
               </button>
@@ -75,7 +75,7 @@ export function DocumentPreviewViewer({
                 type="button"
                 aria-label="Reset zoom"
                 onClick={() => setZoom(1)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-ink-secondary hover:bg-subtle hover:text-ink"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-ink-secondary hover:bg-subtle hover:text-ink"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>

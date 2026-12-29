@@ -133,20 +133,34 @@ export function AuthModal({
         </div>
       ) : (
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+          <div className="flex items-center gap-2.5 pb-1">
+            <img
+              src="/icons/icon-192.png"
+              alt="SEMLY"
+              className="h-9 w-9 rounded-[11px] object-cover shadow-xs"
+            />
+            <div>
+              <div className="font-display text-sm font-bold tracking-[-0.02em] text-ink">
+                SEMLY
+              </div>
+              <div className="text-[11px] text-muted">Campus Companion</div>
+            </div>
+          </div>
+
           {contextMessage && (
             <p className="rounded-[10px] border border-accent/25 bg-accent-subtle/60 px-3 py-2 text-[13px] text-accent-text">
               {contextMessage}
             </p>
           )}
 
-          <div className="grid grid-cols-2 gap-1.5 rounded-[10px] bg-subtle p-1">
+          <div className="grid grid-cols-2 gap-1 rounded-full bg-subtle p-1">
             <button
               type="button"
               aria-pressed={mode === 'signin'}
               onClick={() => switchMode('signin')}
-              className={`min-h-[38px] rounded-[8px] text-[13px] font-medium transition-colors duration-120 ${
+              className={`min-h-[40px] cursor-pointer rounded-full text-[13px] font-semibold transition-colors duration-150 ${
                 mode === 'signin'
-                  ? 'bg-surface text-ink shadow-xs'
+                  ? 'bg-surface text-accent-text shadow-xs'
                   : 'text-ink-secondary hover:text-ink'
               }`}
             >
@@ -156,9 +170,9 @@ export function AuthModal({
               type="button"
               aria-pressed={mode === 'signup'}
               onClick={() => switchMode('signup')}
-              className={`min-h-[38px] rounded-[8px] text-[13px] font-medium transition-colors duration-120 ${
+              className={`min-h-[40px] cursor-pointer rounded-full text-[13px] font-semibold transition-colors duration-150 ${
                 mode === 'signup'
-                  ? 'bg-surface text-ink shadow-xs'
+                  ? 'bg-surface text-accent-text shadow-xs'
                   : 'text-ink-secondary hover:text-ink'
               }`}
             >
@@ -192,36 +206,49 @@ export function AuthModal({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={mode === 'signup' ? 'Minimum 12 characters' : 'Enter password'}
-                  className="min-h-[44px] w-full rounded-[10px] border border-border-control bg-sunken py-2 pl-3 pr-11 text-base text-ink placeholder:text-muted sm:text-sm"
+                  className="min-h-[48px] w-full rounded-[16px] border border-border-default bg-sunken/80 py-2.5 pl-4 pr-11 text-base text-ink placeholder:text-muted transition-colors focus:border-accent focus:bg-surface sm:min-h-[44px] sm:text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-1.5 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-[8px] text-muted hover:bg-subtle hover:text-ink"
+                  className="absolute right-1.5 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-subtle hover:text-ink"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
 
               {mode === 'signup' && (
-                <ul className="space-y-1 rounded-[10px] border border-border-subtle bg-subtle/50 p-3 text-xs">
-                  {policy.rules.map((rule) => (
-                    <li
-                      key={rule.id}
-                      className={`flex items-center gap-2 ${
-                        rule.met ? 'text-success' : 'text-muted'
-                      }`}
-                    >
-                      <Check
-                        className={`h-3.5 w-3.5 shrink-0 ${
-                          rule.met ? 'opacity-100' : 'opacity-30'
+                <div className="space-y-2 rounded-[16px] border border-border-subtle bg-subtle/50 p-3.5 text-xs">
+                  {/* Trackizer-inspired segmented password strength bar */}
+                  <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
+                    {policy.rules.slice(0, 4).map((rule) => (
+                      <span
+                        key={`bar-${rule.id}`}
+                        className={`h-1 rounded-full transition-colors duration-200 ${
+                          rule.met ? 'bg-success' : 'bg-border-default'
                         }`}
                       />
-                      <span>{rule.label}</span>
-                    </li>
-                  ))}
-                </ul>
+                    ))}
+                  </div>
+                  <ul className="space-y-1 pt-0.5">
+                    {policy.rules.map((rule) => (
+                      <li
+                        key={rule.id}
+                        className={`flex items-center gap-2 ${
+                          rule.met ? 'text-success' : 'text-muted'
+                        }`}
+                      >
+                        <Check
+                          className={`h-3.5 w-3.5 shrink-0 ${
+                            rule.met ? 'opacity-100' : 'opacity-30'
+                          }`}
+                        />
+                        <span>{rule.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </div>
           )}
@@ -245,15 +272,15 @@ export function AuthModal({
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter password"
                   aria-invalid={!passwordsMatch || undefined}
-                  className={`min-h-[44px] w-full rounded-[10px] border bg-sunken py-2 pl-3 pr-11 text-base text-ink placeholder:text-muted sm:text-sm ${
-                    passwordsMatch ? 'border-border-control' : 'border-danger'
+                  className={`min-h-[48px] w-full rounded-[16px] border bg-sunken/80 py-2.5 pl-4 pr-11 text-base text-ink placeholder:text-muted transition-colors focus:border-accent focus:bg-surface sm:min-h-[44px] sm:text-sm ${
+                    passwordsMatch ? 'border-border-default' : 'border-danger'
                   }`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword((v) => !v)}
                   aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                  className="absolute right-1.5 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-[8px] text-muted hover:bg-subtle hover:text-ink"
+                  className="absolute right-1.5 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-subtle hover:text-ink"
                 >
                   {showConfirmPassword ? (
                     <EyeOff className="h-4 w-4" />

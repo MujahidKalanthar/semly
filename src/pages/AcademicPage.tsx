@@ -3,6 +3,7 @@ import {
   BookOpen,
   CalendarPlus,
   Clock,
+  MapPin,
   Pencil,
   Plus,
   Trash2,
@@ -17,6 +18,7 @@ import {
   InputField,
   Modal,
   SectionHeader,
+  SegmentedTabs,
   SelectField,
   SUBJECT_ACCENT_HEX,
 } from '@/components/ui/Primitives';
@@ -70,6 +72,7 @@ export function AcademicPage() {
   const [subTab, setSubTab] = useState<AcademicSubTab>('schedule');
   const [viewMode, setViewMode] = useState<'daily' | 'weekly'>('daily');
   const [selectedDay, setSelectedDay] = useState<number>(todayDayOfWeek());
+  const todayDow = todayDayOfWeek();
 
   // Class modal state
   const [classModalOpen, setClassModalOpen] = useState(false);
@@ -258,97 +261,61 @@ export function AcademicPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header & Sub-navigation */}
-      <div className="flex flex-col justify-between gap-4 border-b border-border-subtle pb-5 sm:flex-row sm:items-end">
+      {/* Header & Pill Segmented Tabs */}
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="min-w-0">
-          <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-[1.75rem]">
+          <h1 className="font-display text-[1.6rem] font-bold leading-tight tracking-[-0.025em] text-ink sm:text-[1.85rem]">
             Academic
           </h1>
-          <p className="mt-1 text-sm text-ink-secondary">
+          <p className="mt-0.5 text-[13px] text-ink-secondary">
             {activeVersion
               ? `${activeVersion.label} (v${activeVersion.versionNumber}) · Effective ${formatDateKey(activeVersion.effectiveFromDateKey)}`
               : 'Manage your timetable, subjects, and academic calendar'}
           </p>
           {upcomingVersion && (
-            <p className="mt-1 text-xs font-medium text-accent-text">
-              Upcoming timetable: {upcomingVersion.label} (v{upcomingVersion.versionNumber}) starts{' '}
+            <p className="mt-1 text-[12px] font-semibold text-accent-text">
+              Upcoming: {upcomingVersion.label} (v{upcomingVersion.versionNumber}) starts{' '}
               {formatDateKey(upcomingVersion.effectiveFromDateKey)}
             </p>
           )}
         </div>
 
-        <div
-          role="group"
-          aria-label="Academic sections"
-          className="inline-flex flex-wrap gap-1 rounded-[10px] border border-border-subtle bg-subtle p-1"
-        >
-          {(
-            [
-              ['schedule', 'Timetable'],
-              ['subjects', 'Subjects'],
-              ['calendar', 'Calendar'],
-              ['upload', 'Upload'],
-            ] as const
-          ).map(([id, label]) => {
-            const active = subTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setSubTab(id)}
-                className={`min-h-[36px] rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors duration-120 ${
-                  active
-                    ? 'bg-surface text-accent-text shadow-xs'
-                    : 'text-ink-secondary hover:text-ink'
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+        <SegmentedTabs
+          ariaLabel="Academic sections"
+          value={subTab}
+          onChange={setSubTab}
+          items={[
+            ['schedule', 'Timetable'],
+            ['subjects', 'Subjects'],
+            ['calendar', 'Calendar'],
+            ['upload', 'Upload'],
+          ] as const}
+        />
+      </header>
 
-      {/* SCHEDULE TAB */}
       <ContextualTip
         id="academic"
         title="Setting up your timetable"
         body="Upload your timetable under Upload to extract classes automatically, or add subjects and sessions manually. Revisions support effective dates so past attendance stays accurate."
       />
+
+      {/* SCHEDULE TAB */}
       {subTab === 'schedule' && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex gap-1 rounded-[10px] border border-border-subtle bg-subtle p-1">
-              <button
-                type="button"
-                aria-pressed={viewMode === 'daily'}
-                onClick={() => setViewMode('daily')}
-                className={`min-h-[36px] rounded-[8px] px-3 text-[13px] font-medium transition-colors duration-120 ${
-                  viewMode === 'daily'
-                    ? 'bg-surface text-ink shadow-xs'
-                    : 'text-ink-secondary hover:text-ink'
-                }`}
-              >
-                Daily
-              </button>
-              <button
-                type="button"
-                aria-pressed={viewMode === 'weekly'}
-                onClick={() => setViewMode('weekly')}
-                className={`min-h-[36px] rounded-[8px] px-3 text-[13px] font-medium transition-colors duration-120 ${
-                  viewMode === 'weekly'
-                    ? 'bg-surface text-ink shadow-xs'
-                    : 'text-ink-secondary hover:text-ink'
-                }`}
-              >
-                Weekly
-              </button>
-            </div>
+            <SegmentedTabs
+              ariaLabel="Timetable view mode"
+              value={viewMode}
+              onChange={setViewMode}
+              items={[
+                ['daily', 'Daily'],
+                ['weekly', 'Weekly'],
+              ] as const}
+            />
 
             <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" variant="outline" onClick={() => setSubTab('upload')}>
-                <Upload className="h-4 w-4" /> Upload Timetable
+                <Upload className="h-4 w-4" /> Upload
               </Button>
               <Button
                 size="sm"
@@ -362,26 +329,48 @@ export function AcademicPage() {
 
           {viewMode === 'daily' && (
             <>
+              {/* Vertical Rounded Day Selector Pills (To-Do List & Trackizer inspired) */}
               <div
                 role="group"
                 aria-label="Select day of week"
-                className="flex gap-1.5 overflow-x-auto pb-1 pr-6"
+                className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
               >
                 {[1, 2, 3, 4, 5, 6, 7].map((d) => {
                   const selected = selectedDay === d;
+                  const isToday = d === todayDow;
+                  const count = versionEntries.filter((e) => e.dayOfWeek === d).length;
                   return (
                     <button
                       key={d}
                       type="button"
                       aria-pressed={selected}
                       onClick={() => setSelectedDay(d)}
-                      className={`min-h-[40px] shrink-0 rounded-[10px] border px-3.5 text-[13px] font-medium transition-colors duration-120 ${
+                      className={`shadow-semly-card flex min-w-[66px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-[20px] border px-3 py-3 transition-[background-color,color,transform,border-color] duration-150 ease-out active:scale-[0.95] sm:min-w-[78px] ${
                         selected
                           ? 'border-accent bg-accent text-on-accent'
-                          : 'border-border-subtle bg-surface text-ink-secondary hover:border-border-default hover:text-ink'
+                          : 'border-border-subtle/80 bg-surface text-ink hover:border-border-default'
                       }`}
                     >
-                      {dayName(d, true)}
+                      <span
+                        className={`text-[11px] font-medium ${
+                          selected ? 'text-on-accent/80' : 'text-muted'
+                        }`}
+                      >
+                        {count} {count === 1 ? 'cls' : 'cls'}
+                      </span>
+                      <span className="font-display text-[15px] font-bold">
+                        {dayName(d, true)}
+                      </span>
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          isToday
+                            ? selected
+                              ? 'bg-on-accent'
+                              : 'bg-accent'
+                            : 'bg-transparent'
+                        }`}
+                        aria-hidden="true"
+                      />
                     </button>
                   );
                 })}
@@ -392,7 +381,7 @@ export function AcademicPage() {
                 if (dayList.length === 0) {
                   return (
                     <EmptyState
-                      icon={<Clock className="h-5 w-5" />}
+                      icon={<Clock className="h-6 w-6" />}
                       title={`No classes on ${dayName(selectedDay)}`}
                       description="Add a class manually or upload your timetable document."
                       action={
@@ -406,56 +395,51 @@ export function AcademicPage() {
                   );
                 }
                 return (
-                  <div className="divide-y divide-border-subtle rounded-[14px] border border-border-subtle bg-surface">
+                  <div className="space-y-2.5">
                     {dayList.map((entry) => {
                       const sub = subjectMap.get(entry.subjectId);
                       const accent =
                         SUBJECT_ACCENT_HEX[(sub?.colorIndex ?? 0) % SUBJECT_ACCENT_HEX.length];
                       const faculty = entry.instructorOverride || sub?.instructor;
+                      const isLab = entry.sessionType === 'LAB';
                       return (
-                        <div
+                        <Card
                           key={entry.id}
-                          className="flex flex-col justify-between gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5"
+                          className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
                         >
                           <div className="flex min-w-0 items-center gap-3.5">
                             <div
-                              className="h-10 w-[3px] shrink-0 rounded-full"
+                              className="h-12 w-1 shrink-0 rounded-full"
                               style={{ backgroundColor: accent }}
                             />
-                            <div className="font-mono-data w-24 shrink-0 text-xs text-ink-secondary tabular-nums-data">
-                              <div>{formatMinutes(entry.startTimeMinutes)}</div>
-                              <div className="text-muted">
-                                {formatMinutes(entry.endTimeMinutes)}
-                              </div>
-                            </div>
-                            <div className="min-w-0">
-                              <div className="truncate font-medium text-ink">
-                                {sub?.name ?? 'Subject'}
-                              </div>
-                              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
-                                <span className="font-mono-data text-ink-secondary">
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="font-mono-data text-[11px] font-medium text-muted">
                                   {sub?.code}
                                 </span>
-                                <span>·</span>
-                                <span>{entry.sessionType}</span>
+                                <Badge tone={isLab ? 'clay' : 'accent'}>
+                                  {entry.sessionType}
+                                </Badge>
                                 {(entry.attendanceWeight ?? 1) > 1 && (
-                                  <>
-                                    <span>·</span>
-                                    <span>{entry.attendanceWeight} periods</span>
-                                  </>
+                                  <Badge tone="neutral">{entry.attendanceWeight} periods</Badge>
                                 )}
+                              </div>
+                              <div className="truncate font-display text-[16px] font-semibold text-ink">
+                                {sub?.name ?? 'Subject'}
+                              </div>
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-ink-secondary">
+                                <span className="font-mono-data inline-flex items-center gap-1 tabular-nums-data">
+                                  <Clock className="h-3 w-3 text-muted" />
+                                  {formatMinutes(entry.startTimeMinutes)} –{' '}
+                                  {formatMinutes(entry.endTimeMinutes)}
+                                </span>
                                 {entry.room && (
-                                  <>
-                                    <span>·</span>
-                                    <span>{entry.room}</span>
-                                  </>
+                                  <span className="inline-flex items-center gap-1">
+                                    <MapPin className="h-3 w-3 text-muted" />
+                                    {entry.room}
+                                  </span>
                                 )}
-                                {faculty && (
-                                  <>
-                                    <span>·</span>
-                                    <span>{faculty}</span>
-                                  </>
-                                )}
+                                {faculty && <span className="text-muted">{faculty}</span>}
                               </div>
                             </div>
                           </div>
@@ -473,12 +457,12 @@ export function AcademicPage() {
                               type="button"
                               aria-label={`Delete ${sub?.code ?? 'class'}`}
                               onClick={() => void deleteTimetableEntry(entry.id)}
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-muted transition-colors duration-120 hover:bg-danger-bg hover:text-danger"
+                              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-muted transition-colors duration-120 hover:bg-danger-bg hover:text-danger"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
                           </div>
-                        </div>
+                        </Card>
                       );
                     })}
                   </div>
@@ -488,21 +472,21 @@ export function AcademicPage() {
           )}
 
           {viewMode === 'weekly' && (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
               {[1, 2, 3, 4, 5, 6].map((d) => {
                 const list = versionEntries.filter((e) => e.dayOfWeek === d);
                 return (
-                  <Card key={d} className="space-y-3">
+                  <Card key={d} className="space-y-3 p-4">
                     <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
-                      <h3 className="font-display text-base font-semibold text-ink">
+                      <h3 className="font-display text-[16px] font-bold text-ink">
                         {dayName(d)}
                       </h3>
-                      <span className="font-mono-data text-xs text-muted tabular-nums-data">
+                      <Badge tone={d === todayDow ? 'accent' : 'neutral'}>
                         {list.length} {list.length === 1 ? 'class' : 'classes'}
-                      </span>
+                      </Badge>
                     </div>
                     {list.length === 0 ? (
-                      <p className="text-sm text-muted">No scheduled classes.</p>
+                      <p className="py-2 text-[13px] text-muted">No scheduled classes.</p>
                     ) : (
                       <div className="divide-y divide-border-subtle">
                         {list.map((entry) => {
@@ -512,17 +496,17 @@ export function AcademicPage() {
                               key={entry.id}
                               type="button"
                               onClick={() => openEditClass(entry)}
-                              className="flex min-h-[44px] w-full items-center justify-between gap-2 py-2 text-left text-sm transition-colors duration-120 hover:text-accent-text"
+                              className="flex min-h-[46px] w-full cursor-pointer items-center justify-between gap-2 py-2 text-left text-[13px] transition-colors duration-120 hover:text-accent-text"
                             >
                               <div className="min-w-0">
-                                <span className="font-mono-data mr-1.5 text-xs font-medium text-muted">
+                                <span className="font-mono-data mr-1.5 text-[11px] font-medium text-muted">
                                   {sub?.code}
                                 </span>
-                                <span className="truncate font-medium text-ink">
+                                <span className="truncate font-semibold text-ink">
                                   {sub?.name}
                                 </span>
                               </div>
-                              <span className="font-mono-data shrink-0 text-xs text-muted tabular-nums-data">
+                              <span className="font-mono-data shrink-0 text-[11px] text-muted tabular-nums-data">
                                 {formatMinutes(entry.startTimeMinutes)}
                               </span>
                             </button>
@@ -543,6 +527,7 @@ export function AcademicPage() {
         <div className="space-y-4">
           <SectionHeader
             title="Academic Subjects"
+            count={subjects.length}
             subtitle="Subjects linked to your timetable and attendance targets"
             action={
               <Button size="sm" onClick={openAddSubject}>
@@ -552,35 +537,37 @@ export function AcademicPage() {
           />
           {subjects.length === 0 ? (
             <EmptyState
-              icon={<BookOpen className="h-5 w-5" />}
+              icon={<BookOpen className="h-6 w-6" />}
               title="No subjects yet"
               description="Add your semester subjects to build your timetable."
             />
           ) : (
-            <div className="divide-y divide-border-subtle rounded-[14px] border border-border-subtle bg-surface">
+            <div className="space-y-2.5">
               {subjects.map((sub) => {
                 const accent = SUBJECT_ACCENT_HEX[sub.colorIndex % SUBJECT_ACCENT_HEX.length];
                 return (
-                  <div
+                  <Card
                     key={sub.id}
-                    className="flex flex-col justify-between gap-3 px-4 py-4 sm:flex-row sm:items-center sm:px-5"
+                    className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
                   >
                     <div className="flex min-w-0 items-center gap-3.5">
                       <div
-                        className="h-9 w-[3px] shrink-0 rounded-full"
+                        className="h-10 w-1 shrink-0 rounded-full"
                         style={{ backgroundColor: accent }}
                       />
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium text-ink">{sub.name}</span>
-                          <span className="font-mono-data text-xs text-muted">{sub.code}</span>
+                          <span className="font-display text-[15px] font-semibold text-ink">
+                            {sub.name}
+                          </span>
+                          <span className="font-mono-data text-[11px] text-muted">{sub.code}</span>
                           {sub.attendanceExempt ? (
-                            <Badge tone="neutral">Attendance Exempt</Badge>
+                            <Badge tone="neutral">Exempt</Badge>
                           ) : (
-                            <Badge tone="neutral">Target {sub.targetAttendancePercent}%</Badge>
+                            <Badge tone="accent">Target {sub.targetAttendancePercent}%</Badge>
                           )}
                         </div>
-                        <div className="mt-0.5 text-xs text-muted">
+                        <div className="mt-0.5 text-[12px] text-muted">
                           {sub.instructor} · {sub.defaultRoom}
                         </div>
                       </div>
@@ -599,12 +586,12 @@ export function AcademicPage() {
                         type="button"
                         aria-label={`Delete ${sub.code}`}
                         onClick={() => void deleteSubject(sub.id)}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-muted transition-colors duration-120 hover:bg-danger-bg hover:text-danger"
+                        className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-muted transition-colors duration-120 hover:bg-danger-bg hover:text-danger"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
-                  </div>
+                  </Card>
                 );
               })}
             </div>
@@ -616,7 +603,8 @@ export function AcademicPage() {
       {subTab === 'calendar' && (
         <div className="space-y-4">
           <SectionHeader
-            title="Academic Calendar & Exceptions"
+            title="Calendar & Exceptions"
+            count={calendarEvents.length}
             subtitle="Holidays, examinations, cancelled lectures, and special classes"
             action={
               <Button size="sm" onClick={() => setEventModalOpen(true)}>
@@ -626,30 +614,32 @@ export function AcademicPage() {
           />
           {calendarEvents.length === 0 ? (
             <EmptyState
-              icon={<CalendarPlus className="h-5 w-5" />}
+              icon={<CalendarPlus className="h-6 w-6" />}
               title="No calendar exceptions"
               description="Add college holidays, exams, or cancelled classes."
             />
           ) : (
-            <div className="divide-y divide-border-subtle rounded-[14px] border border-border-subtle bg-surface">
+            <div className="space-y-2.5">
               {calendarEvents.map((evt) => {
                 const affectedSub = evt.subjectId ? subjectMap.get(evt.subjectId) : null;
                 return (
-                  <div
+                  <Card
                     key={evt.id}
-                    className="flex flex-col justify-between gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5"
+                    className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge tone="clay">{evt.type.replaceAll('_', ' ')}</Badge>
-                        <span className="font-medium text-ink">{evt.title}</span>
+                        <span className="font-display text-[15px] font-semibold text-ink">
+                          {evt.title}
+                        </span>
                         {affectedSub && (
-                          <span className="font-mono-data text-xs text-muted">
+                          <span className="font-mono-data text-[11px] text-muted">
                             ({affectedSub.code})
                           </span>
                         )}
                       </div>
-                      <div className="font-mono-data text-xs text-ink-secondary tabular-nums-data">
+                      <div className="font-mono-data text-[12px] text-ink-secondary tabular-nums-data">
                         {formatDateKey(evt.startDateKey)}
                         {evt.endDateKey !== evt.startDateKey
                           ? ` – ${formatDateKey(evt.endDateKey)}`
@@ -659,18 +649,18 @@ export function AcademicPage() {
                           ? ` · ${formatMinutes(evt.startTimeMinutes)}–${formatMinutes(evt.endTimeMinutes)}`
                           : ''}
                       </div>
-                      {evt.note && <p className="text-xs text-muted">{evt.note}</p>}
+                      {evt.note && <p className="text-[12px] text-muted">{evt.note}</p>}
                     </div>
 
                     <button
                       type="button"
                       aria-label={`Delete ${evt.title}`}
                       onClick={() => void deleteCalendarEvent(evt.id)}
-                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-[8px] text-muted transition-colors duration-120 hover:bg-danger-bg hover:text-danger sm:self-center"
+                      className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center self-end rounded-full text-muted transition-colors duration-120 hover:bg-danger-bg hover:text-danger sm:self-center"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
-                  </div>
+                  </Card>
                 );
               })}
             </div>
@@ -824,7 +814,7 @@ export function AcademicPage() {
             value={subThreshold}
             onChange={(e) => setSubThreshold(Number(e.target.value))}
           />
-          <label className="flex min-h-[40px] cursor-pointer items-start gap-2.5 rounded-[10px] border border-border-subtle bg-subtle/50 p-3 text-sm">
+          <label className="flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-[16px] border border-border-subtle bg-subtle/50 p-3.5 text-sm">
             <input
               type="checkbox"
               checked={subExempt}
@@ -832,11 +822,11 @@ export function AcademicPage() {
               className="mt-0.5 h-4 w-4 accent-[var(--color-accent-solid)]"
             />
             <span>
-              <span className="block font-medium text-ink">
+              <span className="block font-semibold text-ink">
                 Exempt from attendance tracking
               </span>
-              <span className="block text-xs text-muted">
-                Stays on your timetable, but excluded from 75% warnings and compliance stats. Past
+              <span className="block text-[12px] text-muted">
+                Stays on your timetable, but excluded from warnings and compliance stats. Past
                 records are preserved.
               </span>
             </span>

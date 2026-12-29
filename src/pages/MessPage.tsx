@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bell, Clock, Heart, Pencil, Plus, Utensils, X } from 'lucide-react';
+import { Bell, Clock, Coffee, Heart, Moon, Pencil, Plus, Sun, Sunrise, Utensils, X } from 'lucide-react';
 import { ContextualTip } from '@/components/ContextualTip';
 import {
   Badge,
@@ -9,12 +9,13 @@ import {
   InputField,
   Modal,
   SectionHeader,
+  SegmentedTabs,
   ToggleSwitch,
 } from '@/components/ui/Primitives';
 import { findUpcomingFavouriteMatches } from '@/domain/messMatcher';
 import { MessAiWorkflow } from '@/features/mess/MessAiWorkflow';
 import { useSemlyStore } from '@/hooks/useSemlyStore';
-import type { FoodItem, MessMeal } from '@/types/semly';
+import type { FoodItem, MealCategory, MessMeal } from '@/types/semly';
 import { dayName, formatDateKey, formatMinutes, todayDateKey, todayDayOfWeek } from '@/utils/date';
 
 type MessSubTab = 'menu' | 'favourites' | 'upload';
@@ -32,6 +33,21 @@ function timeToMins(val: string): number {
   return (h || 0) * 60 + (m || 0);
 }
 
+function MealCategoryIcon({ category }: { category: MealCategory }) {
+  switch (category) {
+    case 'BREAKFAST':
+      return <Sunrise className="h-4 w-4 text-clay" />;
+    case 'LUNCH':
+      return <Sun className="h-4 w-4 text-warning" />;
+    case 'SNACKS':
+      return <Coffee className="h-4 w-4 text-accent-text" />;
+    case 'DINNER':
+      return <Moon className="h-4 w-4 text-info" />;
+    default:
+      return <Utensils className="h-4 w-4 text-accent-text" />;
+  }
+}
+
 export function MessPage() {
   const {
     messMeals,
@@ -45,6 +61,7 @@ export function MessPage() {
 
   const [subTab, setSubTab] = useState<MessSubTab>('menu');
   const [selectedDay, setSelectedDay] = useState<number>(todayDayOfWeek());
+  const todayDow = todayDayOfWeek();
 
   // Add/Edit Dish modal
   const [dishModalMeal, setDishModalMeal] = useState<MessMeal | null>(null);
@@ -123,61 +140,41 @@ export function MessPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-border-subtle pb-5 sm:flex-row sm:items-end">
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="min-w-0">
-          <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-[1.75rem]">
+          <h1 className="font-display text-[1.6rem] font-bold leading-tight tracking-[-0.025em] text-ink sm:text-[1.85rem]">
             Mess Menu
           </h1>
-          <p className="mt-1 text-sm text-ink-secondary">
+          <p className="mt-0.5 text-[13px] text-ink-secondary">
             Daily &amp; weekly hostel meals, favourite dishes, and menu uploads
           </p>
         </div>
 
-        <div
-          role="group"
-          aria-label="Mess sections"
-          className="inline-flex flex-wrap gap-1 rounded-[10px] border border-border-subtle bg-subtle p-1"
-        >
-          {(
-            [
-              ['menu', 'Menu'],
-              ['favourites', `Favourites (${foodPreferences.length})`],
-              ['upload', 'Upload'],
-            ] as const
-          ).map(([id, label]) => {
-            const active = subTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setSubTab(id)}
-                className={`min-h-[36px] rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors duration-120 ${
-                  active
-                    ? 'bg-surface text-accent-text shadow-xs'
-                    : 'text-ink-secondary hover:text-ink'
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+        <SegmentedTabs
+          ariaLabel="Mess sections"
+          value={subTab}
+          onChange={setSubTab}
+          items={[
+            ['menu', 'Menu'],
+            ['favourites', `Favourites (${foodPreferences.length})`],
+            ['upload', 'Upload'],
+          ] as const}
+        />
+      </header>
 
       <ContextualTip
         id="mess"
         title="Personalise your mess menu"
-        body="Browse today's and weekly meals or upload your hostel menu. Found something you love? Tap the heart to save it to your favourites for upcoming alerts."
+        body="Browse today's and weekly meals or upload your hostel menu. Tap the heart on any dish to save it to your favourites for upcoming alerts."
       />
 
       {/* Upcoming Favourite Dish Alert Strip */}
       {subTab === 'menu' && upcomingMatches.length > 0 && (
-        <div className="space-y-2 rounded-[14px] border border-accent/25 bg-accent-subtle/60 p-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-accent-text">
+        <div className="shadow-semly-card space-y-2.5 rounded-[22px] border border-accent/20 bg-tint-sage/75 p-4">
+          <div className="flex items-center gap-2 text-[12px] font-semibold text-accent-text">
             <Bell className="h-4 w-4" /> Upcoming Favourite Dishes (Next 48 Hours)
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {upcomingMatches.map((m) => (
               <Badge key={`${m.dateKey}-${m.category}-${m.dishName}`} tone="accent">
                 <Heart className="h-3 w-3 fill-current" />
@@ -191,27 +188,45 @@ export function MessPage() {
 
       {subTab === 'menu' && (
         <div className="space-y-5">
+          {/* Vertical Rounded Day Pill Strip */}
           <div
             role="group"
             aria-label="Select day of week"
-            className="flex gap-1.5 overflow-x-auto pb-1 pr-6"
+            className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
           >
             {[1, 2, 3, 4, 5, 6, 7].map((d) => {
               const selected = selectedDay === d;
+              const isToday = d === todayDow;
               return (
                 <button
                   key={d}
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setSelectedDay(d)}
-                  className={`min-h-[40px] shrink-0 rounded-[10px] border px-3.5 text-[13px] font-medium transition-colors duration-120 ${
+                  className={`shadow-semly-card flex min-w-[66px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-[20px] border px-3 py-3 transition-[background-color,color,transform,border-color] duration-150 ease-out active:scale-[0.95] sm:min-w-[78px] ${
                     selected
                       ? 'border-accent bg-accent text-on-accent'
-                      : 'border-border-subtle bg-surface text-ink-secondary hover:border-border-default hover:text-ink'
+                      : 'border-border-subtle/80 bg-surface text-ink hover:border-border-default'
                   }`}
                 >
-                  {dayName(d, true)}
-                  {d === todayDayOfWeek() ? ' · Today' : ''}
+                  <span
+                    className={`text-[10.5px] font-medium ${
+                      selected ? 'text-on-accent/80' : 'text-muted'
+                    }`}
+                  >
+                    {isToday ? 'Today' : 'Menu'}
+                  </span>
+                  <span className="font-display text-[15px] font-bold">{dayName(d, true)}</span>
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      isToday
+                        ? selected
+                          ? 'bg-on-accent'
+                          : 'bg-accent'
+                        : 'bg-transparent'
+                    }`}
+                    aria-hidden="true"
+                  />
                 </button>
               );
             })}
@@ -219,37 +234,42 @@ export function MessPage() {
 
           {dayMeals.length === 0 ? (
             <EmptyState
-              icon={<Utensils className="h-5 w-5" />}
+              icon={<Utensils className="h-6 w-6" />}
               title={`No menu for ${dayName(selectedDay)}`}
               description="Upload a mess menu document or add meals manually."
             />
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
               {dayMeals.map((meal) => (
-                <Card key={meal.id} className="space-y-3">
+                <Card key={meal.id} className="space-y-3 p-4">
                   <div className="flex items-start justify-between gap-2 border-b border-border-subtle pb-3">
-                    <div>
-                      <h3 className="font-display text-[17px] font-semibold capitalize text-ink">
-                        {meal.category.toLowerCase()}
-                      </h3>
-                      <button
-                        type="button"
-                        onClick={() => openEditTiming(meal)}
-                        aria-label={`Edit ${meal.category.toLowerCase()} timings`}
-                        className="font-mono-data mt-1 inline-flex min-h-[28px] items-center gap-1.5 text-xs text-muted tabular-nums-data hover:text-accent-text"
-                      >
-                        <Clock className="h-3.5 w-3.5" />
-                        {formatMinutes(meal.startTimeMinutes)} – {formatMinutes(meal.endTimeMinutes)}
-                        <Pencil className="h-3 w-3" />
-                      </button>
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-subtle">
+                        <MealCategoryIcon category={meal.category} />
+                      </span>
+                      <div>
+                        <h3 className="font-display text-[17px] font-bold capitalize text-ink">
+                          {meal.category.toLowerCase()}
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => openEditTiming(meal)}
+                          aria-label={`Edit ${meal.category.toLowerCase()} timings`}
+                          className="font-mono-data mt-0.5 inline-flex min-h-[26px] cursor-pointer items-center gap-1.5 text-[12px] text-muted tabular-nums-data hover:text-accent-text"
+                        >
+                          <Clock className="h-3.5 w-3.5" />
+                          {formatMinutes(meal.startTimeMinutes)} – {formatMinutes(meal.endTimeMinutes)}
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                      </div>
                     </div>
-                    <Button size="sm" variant="ghost" onClick={() => openAddDish(meal)}>
-                      <Plus className="h-4 w-4" /> Add Dish
+                    <Button size="sm" variant="secondary" onClick={() => openAddDish(meal)}>
+                      <Plus className="h-3.5 w-3.5" /> Add
                     </Button>
                   </div>
 
                   {meal.items.length === 0 ? (
-                    <p className="text-sm text-muted">No dishes listed for this meal.</p>
+                    <p className="py-2 text-[13px] text-muted">No dishes listed for this meal.</p>
                   ) : (
                     <ul className="divide-y divide-border-subtle">
                       {meal.items.map((item) => {
@@ -257,7 +277,7 @@ export function MessPage() {
                         return (
                           <li
                             key={item.name}
-                            className="flex min-h-[40px] items-center justify-between gap-2 py-1.5 text-sm"
+                            className="flex min-h-[44px] items-center justify-between gap-2 py-1.5 text-[14px]"
                           >
                             <div className="flex min-w-0 items-center gap-2">
                               <button
@@ -269,7 +289,7 @@ export function MessPage() {
                                     : `Add ${item.name} to favourites`
                                 }
                                 onClick={() => void toggleFavouriteDish(item.name)}
-                                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] transition-colors duration-120 hover:bg-subtle"
+                                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-120 hover:bg-subtle active:scale-[0.9]"
                               >
                                 <Heart
                                   className={`h-4 w-4 ${
@@ -280,7 +300,7 @@ export function MessPage() {
                               <button
                                 type="button"
                                 onClick={() => openEditDish(meal, item)}
-                                className="min-w-0 truncate text-left font-medium text-ink hover:text-accent-text hover:underline"
+                                className="min-w-0 cursor-pointer truncate text-left font-medium text-ink hover:text-accent-text hover:underline"
                               >
                                 {item.name}
                               </button>
@@ -291,7 +311,7 @@ export function MessPage() {
                               type="button"
                               onClick={() => void removeDishFromMessMeal(meal, item.name)}
                               aria-label={`Remove ${item.name}`}
-                              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-muted transition-colors duration-120 hover:bg-danger-bg hover:text-danger"
+                              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted transition-colors duration-120 hover:bg-danger-bg hover:text-danger"
                             >
                               <X className="h-3.5 w-3.5" />
                             </button>
@@ -311,22 +331,27 @@ export function MessPage() {
         <div className="space-y-4">
           <SectionHeader
             title="Favourite Dishes"
+            count={foodPreferences.length}
             subtitle="Tap the heart icon on any dish in the menu to add or remove it"
           />
           {foodPreferences.length === 0 ? (
             <EmptyState
-              icon={<Heart className="h-5 w-5" />}
+              icon={<Heart className="h-6 w-6" />}
               title="No favourite dishes yet"
               description="Mark dishes as favourites to highlight them on your Home dashboard."
             />
           ) : (
-            <div className="divide-y divide-border-subtle rounded-[14px] border border-border-subtle bg-surface">
+            <div className="space-y-2.5">
               {foodPreferences.map((pref) => (
-                <div key={pref.id} className="px-4 py-3 sm:px-5">
+                <Card key={pref.id} className="p-4">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <Heart className="h-4 w-4 shrink-0 fill-current text-accent-text" />
-                      <span className="font-medium text-ink">{pref.displayName}</span>
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-accent-subtle text-accent-text">
+                        <Heart className="h-4 w-4 fill-current" />
+                      </span>
+                      <span className="font-display text-[15px] font-semibold text-ink">
+                        {pref.displayName}
+                      </span>
                     </div>
                     <Button
                       size="sm"
@@ -336,12 +361,14 @@ export function MessPage() {
                       Remove
                     </Button>
                   </div>
-                  <ToggleSwitch
-                    label={`Alert when ${pref.displayName} is on menu`}
-                    checked={pref.notifyOnAppearance}
-                    onChange={(v) => void setFoodAlertEnabled(pref, v)}
-                  />
-                </div>
+                  <div className="mt-2 border-t border-border-subtle pt-1">
+                    <ToggleSwitch
+                      label={`Alert when ${pref.displayName} is on menu`}
+                      checked={pref.notifyOnAppearance}
+                      onChange={(v) => void setFoodAlertEnabled(pref, v)}
+                    />
+                  </div>
+                </Card>
               ))}
             </div>
           )}
@@ -371,7 +398,7 @@ export function MessPage() {
             required
           />
           <div className="flex flex-wrap items-center gap-5 text-sm text-ink">
-            <label className="flex min-h-[36px] items-center gap-2">
+            <label className="flex min-h-[38px] cursor-pointer items-center gap-2">
               <input
                 type="checkbox"
                 checked={dishVeg}
@@ -380,7 +407,7 @@ export function MessPage() {
               />
               Vegetarian
             </label>
-            <label className="flex min-h-[36px] items-center gap-2">
+            <label className="flex min-h-[38px] cursor-pointer items-center gap-2">
               <input
                 type="checkbox"
                 checked={dishSpecial}

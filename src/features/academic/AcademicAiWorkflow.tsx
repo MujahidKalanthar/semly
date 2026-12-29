@@ -307,7 +307,7 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
             </Badge>
           </div>
 
-          <label className="flex min-h-[140px] cursor-pointer flex-col items-center justify-center rounded-[14px] border border-dashed border-border-control bg-sunken/60 px-4 py-8 text-center transition-colors duration-120 hover:border-accent hover:bg-subtle">
+          <label className="flex min-h-[140px] cursor-pointer flex-col items-center justify-center rounded-[22px] border border-dashed border-border-control bg-sunken/60 px-4 py-8 text-center transition-colors duration-120 hover:border-accent hover:bg-subtle">
             <Upload className="h-6 w-6 text-accent-text" />
             <span className="mt-2 text-sm font-medium text-ink">
               Select timetable image or PDF
@@ -323,7 +323,7 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
             />
           </label>
 
-          <p className="flex items-start gap-2.5 rounded-[10px] bg-subtle px-3.5 py-2.5 text-xs text-ink-secondary">
+          <p className="flex items-start gap-2.5 rounded-[16px] bg-subtle px-3.5 py-2.5 text-xs text-ink-secondary">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-text" />
             <span>
               Original files remain stored locally on your device. For extraction, a temporary
@@ -370,7 +370,7 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
       {step.kind === 'error' && (
         <div
           role="alert"
-          className="space-y-3 rounded-[14px] border border-danger/30 bg-danger-bg/50 p-5"
+          className="space-y-3 rounded-[22px] border border-danger/30 bg-danger-bg/50 p-5"
         >
           <div className="flex items-center gap-2 font-display text-base font-semibold text-danger">
             <AlertTriangle className="h-5 w-5" /> Extraction Could Not Complete
@@ -412,7 +412,7 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
               return (
                 <div
                   key={q.id}
-                  className="space-y-2.5 rounded-[10px] border border-border-subtle bg-subtle/50 p-4"
+                  className="space-y-2.5 rounded-[16px] border border-border-subtle bg-subtle/50 p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-sm font-medium text-ink">{q.prompt}</span>
@@ -427,7 +427,7 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
                           type="button"
                           aria-pressed={active}
                           onClick={() => toggleAnswer(q.id, opt, q.allowMultiple)}
-                          className={`min-h-[38px] rounded-[10px] border px-3 py-1.5 text-[13px] font-medium transition-colors duration-120 ${
+                          className={`min-h-[38px] rounded-[16px] border px-3 py-1.5 text-[13px] font-medium transition-colors duration-120 ${
                             active
                               ? 'border-accent bg-accent text-on-accent'
                               : 'border-border-control bg-surface text-ink hover:bg-subtle'
@@ -474,7 +474,7 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
           {step.report.conflicts.length > 0 && (
             <div
               role="alert"
-              className="space-y-1 rounded-[10px] border border-danger/25 bg-danger-bg p-3.5 text-xs text-danger"
+              className="space-y-1 rounded-[16px] border border-danger/25 bg-danger-bg p-3.5 text-xs text-danger"
             >
               <div className="font-semibold">Detected Time Conflicts (edit or remove below):</div>
               {step.report.conflicts.map((c) => (
@@ -484,7 +484,7 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
           )}
 
           {step.report.warnings.length > 0 && (
-            <div className="space-y-1 rounded-[10px] border border-warning/25 bg-warning-bg p-3.5 text-xs text-warning">
+            <div className="space-y-1 rounded-[16px] border border-warning/25 bg-warning-bg p-3.5 text-xs text-warning">
               <div className="flex items-center gap-1 font-semibold">
                 <Info className="h-3.5 w-3.5" /> Items to Review:
               </div>
@@ -507,7 +507,7 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
           />
 
           {/* Mobile view switcher (hidden on lg desktop side-by-side layout) */}
-          <div className="grid grid-cols-2 gap-1.5 rounded-[10px] bg-subtle p-1 lg:hidden">
+          <div className="grid grid-cols-2 gap-1.5 rounded-[16px] bg-subtle p-1 lg:hidden">
             <button
               type="button"
               aria-pressed={mobileReviewTab === 'original'}
@@ -559,7 +559,7 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
               return (
               <div
                 key={idx}
-                className={`space-y-3 rounded-[10px] border p-3.5 ${
+                className={`space-y-3 rounded-[16px] border p-3.5 ${
                   hasInvalidTime || missingSubject
                     ? 'border-danger/40 bg-danger-bg/25'
                     : draft.isUncertain
@@ -710,7 +710,7 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
                 setEffectiveMode('today');
                 setEffectiveDate(todayIso);
               }}
-              className={`rounded-[12px] border p-4 text-left transition-colors duration-120 ${
+              className={`rounded-[18px] border p-4 text-left transition-colors duration-120 ${
                 effectiveMode === 'today'
                   ? 'border-accent bg-accent-subtle text-ink'
                   : 'border-border-default bg-surface text-ink-secondary hover:border-border-control'
@@ -724,7 +724,7 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
               type="button"
               aria-pressed={effectiveMode === 'custom'}
               onClick={() => setEffectiveMode('custom')}
-              className={`rounded-[12px] border p-4 text-left transition-colors duration-120 ${
+              className={`rounded-[18px] border p-4 text-left transition-colors duration-120 ${
                 effectiveMode === 'custom'
                   ? 'border-accent bg-accent-subtle text-ink'
                   : 'border-border-default bg-surface text-ink-secondary hover:border-border-control'
@@ -744,7 +744,7 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
             />
           )}
 
-          <p className="rounded-[10px] bg-subtle px-3.5 py-2.5 text-xs text-ink-secondary">
+          <p className="rounded-[16px] bg-subtle px-3.5 py-2.5 text-xs text-ink-secondary">
             {effectiveMode === 'custom' && effectiveDate > todayIso
               ? `Your existing timetable will continue to be used until the day before ${effectiveDate}. This new timetable will take over starting ${effectiveDate}.`
               : 'This timetable will become active immediately from the selected date while preserving earlier timetable versions.'}
@@ -786,7 +786,7 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
           description="Uploaded timetable files stay on your device."
         />
       ) : (
-        <div className="divide-y divide-border-subtle rounded-[14px] border border-border-subtle bg-surface">
+        <div className="divide-y divide-border-subtle rounded-[22px] border border-border-subtle bg-surface">
           {academicDocs.map((doc) => (
             <div
               key={doc.id}

@@ -225,7 +225,7 @@ export function MessAiWorkflow({ onSaved }: { onSaved: () => void }) {
             </Badge>
           </div>
 
-          <label className="flex min-h-[140px] cursor-pointer flex-col items-center justify-center rounded-[14px] border border-dashed border-border-control bg-sunken/60 px-4 py-8 text-center transition-colors duration-120 hover:border-accent hover:bg-subtle">
+          <label className="flex min-h-[140px] cursor-pointer flex-col items-center justify-center rounded-[22px] border border-dashed border-border-control bg-sunken/60 px-4 py-8 text-center transition-colors duration-120 hover:border-accent hover:bg-subtle">
             <Upload className="h-6 w-6 text-accent-text" />
             <span className="mt-2 text-sm font-medium text-ink">
               Select mess menu image or PDF
@@ -241,7 +241,7 @@ export function MessAiWorkflow({ onSaved }: { onSaved: () => void }) {
             />
           </label>
 
-          <p className="flex items-start gap-2.5 rounded-[10px] bg-subtle px-3.5 py-2.5 text-xs text-ink-secondary">
+          <p className="flex items-start gap-2.5 rounded-[16px] bg-subtle px-3.5 py-2.5 text-xs text-ink-secondary">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-text" />
             <span>
               Original mess menu files remain stored locally on your device and are only sent
@@ -269,7 +269,7 @@ export function MessAiWorkflow({ onSaved }: { onSaved: () => void }) {
       {step.kind === 'error' && (
         <div
           role="alert"
-          className="space-y-3 rounded-[14px] border border-danger/30 bg-danger-bg/50 p-5"
+          className="space-y-3 rounded-[22px] border border-danger/30 bg-danger-bg/50 p-5"
         >
           <div className="flex items-center gap-2 font-display text-base font-semibold text-danger">
             <AlertTriangle className="h-5 w-5" /> Mess Extraction Failed
@@ -302,7 +302,7 @@ export function MessAiWorkflow({ onSaved }: { onSaved: () => void }) {
             const warnings = [...step.uncertainEntries, ...validateMessMeals(step.meals)];
             if (warnings.length === 0) return null;
             return (
-              <div className="space-y-1 rounded-[10px] border border-warning/25 bg-warning-bg p-3.5 text-xs text-warning">
+              <div className="space-y-1 rounded-[16px] border border-warning/25 bg-warning-bg p-3.5 text-xs text-warning">
                 <div className="font-semibold">Review Warnings:</div>
                 {warnings.map((w) => (
                   <div key={w}>• {w}</div>
@@ -318,7 +318,7 @@ export function MessAiWorkflow({ onSaved }: { onSaved: () => void }) {
           />
 
           {/* Mobile view switcher */}
-          <div className="grid grid-cols-2 gap-1.5 rounded-[10px] bg-subtle p-1 lg:hidden">
+          <div className="grid grid-cols-2 gap-1.5 rounded-[16px] bg-subtle p-1 lg:hidden">
             <button
               type="button"
               aria-pressed={mobileReviewTab === 'original'}
@@ -362,7 +362,7 @@ export function MessAiWorkflow({ onSaved }: { onSaved: () => void }) {
                 {step.meals.map((meal, idx) => (
                   <div
                     key={idx}
-                    className={`space-y-3 rounded-[10px] border p-3.5 ${
+                    className={`space-y-3 rounded-[16px] border p-3.5 ${
                       meal.isUncertain
                         ? 'border-warning/40 bg-warning-bg/30'
                         : 'border-border-subtle bg-subtle/40'
@@ -485,7 +485,7 @@ export function MessAiWorkflow({ onSaved }: { onSaved: () => void }) {
           description="Uploaded mess menus remain on your device."
         />
       ) : (
-        <div className="divide-y divide-border-subtle rounded-[14px] border border-border-subtle bg-surface">
+        <div className="divide-y divide-border-subtle rounded-[22px] border border-border-subtle bg-surface">
           {messDocs.map((doc) => (
             <div
               key={doc.id}

@@ -24,81 +24,117 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================================
-   SEMLY Visual Identity Tokens — Warm Editorial Minimalism
-   Single .dark class controls theme switching.
+   SEMLY Material Design 3 Tokens — Warm Editorial Android Identity
+   Preserves existing .dark class switching & brand palette while establishing
+   consistent elevation, surfaces, radii, spacing, and motion tokens.
    ============================================================================ */
 :root {
   color-scheme: light;
-  --color-bg-canvas: #f6f4ee;
-  --color-bg-subtle: #efede4;
-  --color-bg-sunken: #eae7dd;
+  --color-bg-canvas: #f4f2eb;
+  --color-bg-subtle: #ebe8de;
+  --color-bg-sunken: #e5e1d5;
   --color-bg-surface: #fffefa;
   --color-bg-raised: #ffffff;
 
-  --color-text-primary: #292b24;
-  --color-text-secondary: #55574e;
-  --color-text-muted: #6c6f64;
+  --color-text-primary: #252720;
+  --color-text-secondary: #505348;
+  --color-text-muted: #696c60;
   --color-text-on-accent: #ffffff;
 
-  --color-border-subtle: #e7e4d9;
-  --color-border-default: #d6d3c7;
-  --color-border-control: #8a887b;
+  --color-border-subtle: #e4e0d4;
+  --color-border-default: #d2cebf;
+  --color-border-control: #8b897b;
 
-  --color-accent-solid: #52623b;
-  --color-accent-solid-hover: #43512f;
-  --color-accent-subtle: #e7ebdd;
-  --color-accent-text: #40502d;
+  --color-accent-solid: #4d5e37;
+  --color-accent-solid-hover: #3f4e2c;
+  --color-accent-subtle: #e5eadb;
+  --color-accent-text: #3a4a28;
 
   --color-accent-secondary-text: #8a4f37;
-  --color-accent-secondary-subtle: #f4e9e2;
+  --color-accent-secondary-subtle: #f4e8e0;
 
-  --color-success-text: #2f6548;
-  --color-success-bg: #e5f0e7;
+  --color-success-text: #285f42;
+  --color-success-bg: #e1efe4;
   --color-warning-text: #72520e;
-  --color-warning-bg: #f4ebd1;
-  --color-danger-text: #873d37;
-  --color-danger-bg: #f4e6e2;
-  --color-info-text: #345b70;
-  --color-info-bg: #e5eef1;
-  --color-neutral-status-text: #55574e;
-  --color-neutral-status-bg: #efede4;
+  --color-warning-bg: #f6ecd0;
+  --color-danger-text: #8b3630;
+  --color-danger-bg: #f6e4e0;
+  --color-info-text: #2d556b;
+  --color-info-bg: #e1edf1;
+  --color-neutral-status-text: #505348;
+  --color-neutral-status-bg: #ebe8de;
+
+  /* M3 Tinted Soft Card Surfaces (for horizontal quick cards & icon badges) */
+  --color-tint-sage: #e8eee0;
+  --color-tint-clay: #f5e9e1;
+  --color-tint-sky: #e4eef2;
+  --color-tint-amber: #f5ecd5;
+
+  /* M3 Elevation Shadows */
+  --shadow-card: 0 2px 10px rgba(37, 39, 32, 0.045), 0 1px 2px rgba(37, 39, 32, 0.03);
+  --shadow-card-hover: 0 6px 20px rgba(37, 39, 32, 0.075), 0 2px 6px rgba(37, 39, 32, 0.04);
+  --shadow-hero: 0 12px 30px rgba(77, 94, 55, 0.24), 0 4px 10px rgba(77, 94, 55, 0.12);
+  --shadow-dock: 0 10px 32px rgba(37, 39, 32, 0.12), 0 2px 8px rgba(37, 39, 32, 0.06);
+  --shadow-sheet: 0 -8px 40px rgba(25, 27, 22, 0.18);
+  --shadow-dialog: 0 16px 48px rgba(25, 27, 22, 0.22);
+
+  /* Shape & Corner System */
+  --radius-control: 16px;
+  --radius-card: 22px;
+  --radius-hero: 28px;
+  --radius-sheet: 28px;
+  --radius-dock: 28px;
 }
 
 .dark {
   color-scheme: dark;
-  --color-bg-canvas: #191b16;
-  --color-bg-subtle: #20231c;
-  --color-bg-sunken: #171912;
-  --color-bg-surface: #24271f;
-  --color-bg-raised: #2c3027;
+  --color-bg-canvas: #151712;
+  --color-bg-subtle: #1e211a;
+  --color-bg-sunken: #11130f;
+  --color-bg-surface: #22251d;
+  --color-bg-raised: #2a2e24;
 
-  --color-text-primary: #f1efe5;
+  --color-text-primary: #f2f0e6;
   --color-text-secondary: #cbc9ba;
-  --color-text-muted: #a5a595;
-  --color-text-on-accent: #202719;
+  --color-text-muted: #9f9f8e;
+  --color-text-on-accent: #1c2215;
 
-  --color-border-subtle: #34372d;
-  --color-border-default: #42463a;
-  --color-border-control: #74796a;
+  --color-border-subtle: #31352a;
+  --color-border-default: #3f4437;
+  --color-border-control: #6e7363;
 
   --color-accent-solid: #b7c795;
-  --color-accent-solid-hover: #c5d2aa;
-  --color-accent-subtle: #333a2a;
-  --color-accent-text: #cbd8b0;
+  --color-accent-solid-hover: #c6d4aa;
+  --color-accent-subtle: #303727;
+  --color-accent-text: #cfddb3;
 
-  --color-accent-secondary-text: #d5a084;
-  --color-accent-secondary-subtle: #3b2c25;
+  --color-accent-secondary-text: #dda588;
+  --color-accent-secondary-subtle: #3a2a23;
 
-  --color-success-text: #a7cea8;
-  --color-success-bg: #293a2d;
-  --color-warning-text: #e8c778;
-  --color-warning-bg: #40351f;
-  --color-danger-text: #e4a09a;
-  --color-danger-bg: #422c2a;
-  --color-info-text: #a3c6d7;
-  --color-info-bg: #283a42;
+  --color-success-text: #a5d1a7;
+  --color-success-bg: #243628;
+  --color-warning-text: #ecc976;
+  --color-warning-bg: #3d321c;
+  --color-danger-text: #e8a29c;
+  --color-danger-bg: #3f2826;
+  --color-info-text: #a1c7da;
+  --color-info-bg: #23353d;
   --color-neutral-status-text: #cbc9ba;
-  --color-neutral-status-bg: #34372d;
+  --color-neutral-status-bg: #2e3228;
+
+  /* M3 Tinted Dark Card Surfaces */
+  --color-tint-sage: #293022;
+  --color-tint-clay: #332721;
+  --color-tint-sky: #222e35;
+  --color-tint-amber: #332c1d;
+
+  /* M3 Elevation Shadows (Dark mode uses crisp hairlines + subtle deep shadows) */
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.28);
+  --shadow-card-hover: 0 6px 24px rgba(0, 0, 0, 0.36);
+  --shadow-hero: 0 12px 32px rgba(0, 0, 0, 0.42);
+  --shadow-dock: 0 12px 36px rgba(0, 0, 0, 0.52);
+  --shadow-sheet: 0 -10px 44px rgba(0, 0, 0, 0.55);
+  --shadow-dialog: 0 18px 54px rgba(0, 0, 0, 0.58);
 }
 
 @theme inline {
@@ -139,6 +175,11 @@
   --color-info-bg: var(--color-info-bg);
   --color-neutral-status: var(--color-neutral-status-text);
   --color-neutral-status-bg: var(--color-neutral-status-bg);
+
+  --color-tint-sage: var(--color-tint-sage);
+  --color-tint-clay: var(--color-tint-clay);
+  --color-tint-sky: var(--color-tint-sky);
+  --color-tint-amber: var(--color-tint-amber);
 }
 
 html,
@@ -147,6 +188,7 @@ body {
   color: var(--color-text-primary);
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
 }
 
 h1,
@@ -165,15 +207,115 @@ h3,
   font-variant-numeric: tabular-nums;
 }
 
+/* Elevation utility helpers */
+.shadow-semly-card {
+  box-shadow: var(--shadow-card);
+}
+.shadow-semly-card-hover {
+  box-shadow: var(--shadow-card-hover);
+}
+.shadow-semly-hero {
+  box-shadow: var(--shadow-hero);
+}
+.shadow-semly-dock {
+  box-shadow: var(--shadow-dock);
+}
+.shadow-semly-sheet {
+  box-shadow: var(--shadow-sheet);
+}
+.shadow-semly-dialog {
+  box-shadow: var(--shadow-dialog);
+}
+
+/* Hide scrollbars cleanly for horizontal pill strips & carousels */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Consistent accessible focus ring across all interactive elements */
 :where(button, a, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--color-accent-solid);
   outline-offset: 2px;
 }
 
-/* Native dialog backdrop */
+/* Native dialog backdrop with soft Android scrim */
 dialog::backdrop {
-  background-color: rgba(25, 27, 22, 0.52);
+  background-color: rgba(17, 19, 15, 0.56);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* Motion Keyframes (tasteful, purposeful, M3 decelerated easing) */
+@keyframes semly-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes semly-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes semly-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes semly-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-semly-enter {
+  animation: semly-fade-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.animate-semly-enter-delay-1 {
+  animation: semly-fade-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s both;
+}
+
+.animate-semly-enter-delay-2 {
+  animation: semly-fade-up 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
+}
+
+.animate-semly-sheet {
+  animation: semly-sheet-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.animate-semly-dialog {
+  animation: semly-dialog-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.animate-semly-toast {
+  animation: semly-toast-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 /* Theme switch transition suppression */

@@ -146,7 +146,7 @@ export function SupportModal({ open, onClose }: { open: boolean; onClose: () => 
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="What happened, or what would you like improved?"
-              className="w-full rounded-[10px] border border-border-control bg-sunken px-3 py-2 text-base text-ink placeholder:text-muted sm:text-sm"
+              className="w-full rounded-[16px] border border-border-default bg-sunken/80 px-4 py-2.5 text-base text-ink placeholder:text-muted transition-colors focus:border-accent focus:bg-surface sm:text-sm"
             />
           </div>
 
