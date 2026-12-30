@@ -2,8 +2,6 @@
 
 <img src=".\semly readme logo.png" alt="SEMLY Logo" width="596" />
 
-# SEMLY
-
 **Local-first student productivity platform for academic timetables, deterministic attendance tracking, academic calendars, and college mess management.**
 
 [![React](https://img.shields.io/badge/React-19-252720?style=flat-square&logo=react&logoColor=F2F0E6)](https://react.dev/)
