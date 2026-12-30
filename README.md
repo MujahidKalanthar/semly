@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".\semly readme logo.png" alt="SEMLY Logo"/>
+<img src=".\semly readme logo.png" alt="SEMLY Logo" width="596" />
 
 # SEMLY
 
