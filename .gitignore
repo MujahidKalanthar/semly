@@ -30,3 +30,9 @@ dist/
 .next/
 .vite/
 coverage/
+*.tsbuildinfo
+
+# Local tooling / CLI state
+supabase/.temp/
+.agents/
+skills-lock.json

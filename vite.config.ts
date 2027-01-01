@@ -16,8 +16,8 @@ export default defineConfig({
         short_name: 'SEMLY',
         description:
           'Local-first student productivity platform for academic timetables, attendance tracking, academic calendar, and college mess menus.',
-        theme_color: '#52623B',
-        background_color: '#F6F4EE',
+        theme_color: '#11182B',
+        background_color: '#F6F7F9',
         display: 'standalone',
         orientation: 'portrait-primary',
         start_url: '/',

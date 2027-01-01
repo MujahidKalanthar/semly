@@ -18,6 +18,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { AuthModal } from '@/components/AuthModal';
+import { useAppUpdateContext } from '@/components/AppUpdateProvider';
 import { ContextualTip } from '@/components/ContextualTip';
 import {
   Badge,
@@ -116,6 +117,22 @@ export function ProfilePage() {
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase())
     .join('');
+
+  const updater = useAppUpdateContext();
+  const [updateMessage, setUpdateMessage] = useState<string | null>(null);
+
+  const handleCheckUpdates = async () => {
+    if (!updater) return;
+    setUpdateMessage(null);
+    const result = await updater.checkNow({ force: true, openSheetIfAvailable: true });
+    if (result.status === 'up_to_date') {
+      setUpdateMessage(`You're on the latest version (v${result.installed.versionName}).`);
+    } else if (result.status === 'offline') {
+      setUpdateMessage('You are offline. Connect to the internet to check for updates.');
+    } else if (result.status === 'error') {
+      setUpdateMessage(result.message);
+    }
+  };
 
   return (
     <div className="space-y-6 sm:space-y-7">
@@ -358,7 +375,7 @@ export function ProfilePage() {
                   onClick={() => void updatePreferences({ ...preferences, notificationMode: mode })}
                   className={`cursor-pointer rounded-[18px] border p-4 text-left transition-colors duration-150 ${
                     active
-                      ? 'border-accent bg-tint-sage text-ink'
+                      ? 'border-accent bg-tint-accent text-ink'
                       : 'border-border-subtle bg-subtle/40 text-ink-secondary hover:border-border-default'
                   }`}
                 >
@@ -636,6 +653,38 @@ export function ProfilePage() {
 
       {/* Open Source / GitHub Star Row */}
       <SettingsGroup title="About SEMLY">
+        {updater?.isSupported && (
+          <div className="border-b border-border-subtle">
+            <button
+              type="button"
+              disabled={updater.isChecking}
+              onClick={() => void handleCheckUpdates()}
+              className="flex min-h-[64px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-subtle/60 disabled:opacity-60"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-accent-subtle text-accent-text">
+                  <RefreshCw className={`h-5 w-5 ${updater.isChecking ? 'animate-spin' : ''}`} />
+                </span>
+                <div className="min-w-0">
+                  <div className="font-display text-[14.5px] font-semibold text-ink">
+                    Check for Updates
+                  </div>
+                  <div className="mt-0.5 text-[12px] text-muted">
+                    {updater.installedInfo
+                      ? `Installed: v${updater.installedInfo.versionName} (${updater.installedInfo.versionCode})`
+                      : 'Check for the latest Android APK release'}
+                  </div>
+                </div>
+              </div>
+              <span className="shrink-0 text-[12px] font-semibold text-accent-text">
+                {updater.isChecking ? 'Checking...' : 'Check'}
+              </span>
+            </button>
+            {updateMessage && (
+              <div className="px-4 pb-3 text-[12px] text-ink-secondary">{updateMessage}</div>
+            )}
+          </div>
+        )}
         <a
           href="https://github.com/MujahidKalanthar/semly"
           target="_blank"

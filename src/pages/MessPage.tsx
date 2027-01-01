@@ -170,7 +170,7 @@ export function MessPage() {
 
       {/* Upcoming Favourite Dish Alert Strip */}
       {subTab === 'menu' && upcomingMatches.length > 0 && (
-        <div className="shadow-semly-card space-y-2.5 rounded-[22px] border border-accent/20 bg-tint-sage/75 p-4">
+        <div className="shadow-semly-card space-y-2.5 rounded-[22px] border border-accent/20 bg-tint-accent/80 p-4">
           <div className="flex items-center gap-2 text-[12px] font-semibold text-accent-text">
             <Bell className="h-4 w-4" /> Upcoming Favourite Dishes (Next 48 Hours)
           </div>

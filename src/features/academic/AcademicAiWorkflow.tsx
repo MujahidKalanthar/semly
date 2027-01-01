@@ -2,9 +2,14 @@ import React, { useState } from 'react';
 import {
   AlertTriangle,
   Check,
+  ChevronDown,
+  ChevronUp,
+  Clock,
   FileText,
   Info,
   Loader2,
+  MapPin,
+  Pencil,
   Plus,
   ShieldCheck,
   Sparkles,
@@ -97,6 +102,7 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [pendingAuthDoc, setPendingAuthDoc] = useState<LocalDocumentMetadata | null>(null);
   const [mobileReviewTab, setMobileReviewTab] = useState<'original' | 'extracted'>('extracted');
+  const [expandedDrafts, setExpandedDrafts] = useState<Record<number, boolean>>({});
 
   const [step, setStep] = useState<WorkflowStep>({ kind: 'idle' });
   const [versionLabel, setVersionLabel] = useState('AI Extracted Timetable');
@@ -506,28 +512,34 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
             onChange={(e) => setVersionLabel(e.target.value)}
           />
 
-          {/* Mobile view switcher (hidden on lg desktop side-by-side layout) */}
-          <div className="grid grid-cols-2 gap-1.5 rounded-[16px] bg-subtle p-1 lg:hidden">
-            <button
-              type="button"
-              aria-pressed={mobileReviewTab === 'original'}
-              onClick={() => setMobileReviewTab('original')}
-              className={`min-h-[38px] rounded-[8px] text-[13px] font-medium ${
-                mobileReviewTab === 'original' ? 'bg-surface text-ink shadow-xs' : 'text-ink-secondary'
-              }`}
-            >
-              Original Timetable
-            </button>
-            <button
-              type="button"
-              aria-pressed={mobileReviewTab === 'extracted'}
-              onClick={() => setMobileReviewTab('extracted')}
-              className={`min-h-[38px] rounded-[8px] text-[13px] font-medium ${
-                mobileReviewTab === 'extracted' ? 'bg-surface text-ink shadow-xs' : 'text-ink-secondary'
-              }`}
-            >
-              Extracted ({step.editableDrafts.length})
-            </button>
+          {/* Sticky Mobile view switcher (hidden on lg desktop side-by-side layout) */}
+          <div className="sticky top-[calc(58px+env(safe-area-inset-top))] z-20 -mx-2 bg-surface/95 px-2 py-2 backdrop-blur-md lg:hidden">
+            <div className="grid grid-cols-2 gap-1 rounded-full border border-border-subtle bg-subtle p-1">
+              <button
+                type="button"
+                aria-pressed={mobileReviewTab === 'extracted'}
+                onClick={() => setMobileReviewTab('extracted')}
+                className={`min-h-[40px] cursor-pointer rounded-full text-[13px] font-semibold transition-colors ${
+                  mobileReviewTab === 'extracted'
+                    ? 'bg-accent text-on-accent shadow-xs'
+                    : 'text-ink-secondary hover:text-ink'
+                }`}
+              >
+                Extracted ({step.editableDrafts.length})
+              </button>
+              <button
+                type="button"
+                aria-pressed={mobileReviewTab === 'original'}
+                onClick={() => setMobileReviewTab('original')}
+                className={`min-h-[40px] cursor-pointer rounded-full text-[13px] font-semibold transition-colors ${
+                  mobileReviewTab === 'original'
+                    ? 'bg-accent text-on-accent shadow-xs'
+                    : 'text-ink-secondary hover:text-ink'
+                }`}
+              >
+                Original File
+              </button>
+            </div>
           </div>
 
           <div className="grid gap-5 lg:grid-cols-12">
@@ -536,126 +548,217 @@ export function AcademicAiWorkflow({ onActivated }: { onActivated: () => void })
               <DocumentPreviewViewer doc={step.doc} label="Original" />
             </div>
 
-            {/* Editable extracted timetable */}
+            {/* Editable extracted timetable — mobile-first collapsible cards */}
             <div
               className={`space-y-3 ${mobileReviewTab === 'extracted' ? 'block' : 'hidden'} lg:col-span-7 lg:block`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-[0.05em] text-muted">
-                  Extracted Classes ({step.editableDrafts.length})
-                </span>
-                <Button size="sm" variant="outline" onClick={addMissingDraft}>
-                  <Plus className="h-3.5 w-3.5" /> Add Missing Class
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-[0.05em] text-muted">
+                    Extracted Classes ({step.editableDrafts.length})
+                  </span>
+                  {(() => {
+                    const issueCount = step.editableDrafts.filter(
+                      (d) => !d.subjectName.trim() || d.endTimeMinutes <= d.startTimeMinutes || d.isUncertain
+                    ).length;
+                    return issueCount > 0 ? (
+                      <Badge tone="warning">{issueCount} to review</Badge>
+                    ) : (
+                      <Badge tone="success">All ready</Badge>
+                    );
+                  })()}
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const nextIdx = step.editableDrafts.length;
+                    addMissingDraft();
+                    setExpandedDrafts((prev) => ({ ...prev, [nextIdx]: true }));
+                  }}
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Class
                 </Button>
               </div>
 
-              <div className="max-h-[32rem] space-y-3 overflow-y-auto pr-1">
-            {step.editableDrafts.map((draft, idx) => {
-              const hasInvalidTime = draft.endTimeMinutes <= draft.startTimeMinutes;
-              const missingSubject = !draft.subjectName.trim();
-              const missingRoom = !draft.room.trim();
-              const needsAttention = draft.isUncertain || hasInvalidTime || missingSubject;
+              <div className="space-y-2.5 lg:max-h-[34rem] lg:overflow-y-auto lg:pr-1">
+                {step.editableDrafts.map((draft, idx) => {
+                  const hasInvalidTime = draft.endTimeMinutes <= draft.startTimeMinutes;
+                  const missingSubject = !draft.subjectName.trim();
+                  const missingRoom = !draft.room.trim();
+                  const hasError = hasInvalidTime || missingSubject;
+                  const needsAttention = draft.isUncertain || hasError;
+                  const isExpanded = expandedDrafts[idx] ?? hasError;
+                  const toggleExpand = () =>
+                    setExpandedDrafts((prev) => ({ ...prev, [idx]: !isExpanded }));
 
-              return (
-              <div
-                key={idx}
-                className={`space-y-3 rounded-[16px] border p-3.5 ${
-                  hasInvalidTime || missingSubject
-                    ? 'border-danger/40 bg-danger-bg/25'
-                    : draft.isUncertain
-                      ? 'border-warning/40 bg-warning-bg/30'
-                      : 'border-border-subtle bg-subtle/40'
-                }`}
-              >
-                {needsAttention && (
-                  <div className="flex flex-wrap gap-1.5 text-[11px]">
-                    {missingSubject && <Badge tone="danger">Subject required</Badge>}
-                    {hasInvalidTime && <Badge tone="danger">End must be after start</Badge>}
-                    {draft.isUncertain && (
-                      <Badge tone="warning">
-                        {draft.uncertaintyReason || 'Needs review'}
-                      </Badge>
-                    )}
-                    {!missingSubject && missingRoom && (
-                      <Badge tone="neutral">Missing room</Badge>
-                    )}
-                  </div>
-                )}
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <InputField
-                    label="Code"
-                    value={draft.subjectCode}
-                    onChange={(e) => updateDraft(idx, { subjectCode: e.target.value })}
-                  />
-                  <div className="sm:col-span-2">
-                    <InputField
-                      label="Subject Name"
-                      value={draft.subjectName}
-                      onChange={(e) => updateDraft(idx, { subjectName: e.target.value })}
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                  <SelectField
-                    label="Day"
-                    value={draft.dayOfWeek}
-                    onChange={(e) => updateDraft(idx, { dayOfWeek: Number(e.target.value) })}
-                  >
-                    {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-                      <option key={d} value={d}>
-                        {dayName(d, true)}
-                      </option>
-                    ))}
-                  </SelectField>
-                  <InputField
-                    label="Start"
-                    type="time"
-                    value={minsToTime(draft.startTimeMinutes)}
-                    onChange={(e) =>
-                      updateDraft(idx, { startTimeMinutes: timeToMins(e.target.value) })
-                    }
-                  />
-                  <InputField
-                    label="End"
-                    type="time"
-                    value={minsToTime(draft.endTimeMinutes)}
-                    onChange={(e) =>
-                      updateDraft(idx, { endTimeMinutes: timeToMins(e.target.value) })
-                    }
-                  />
-                  <SelectField
-                    label="Type"
-                    value={draft.sessionType}
-                    onChange={(e) =>
-                      updateDraft(idx, { sessionType: e.target.value as SessionType })
-                    }
-                  >
-                    <option value="LECTURE">Lecture</option>
-                    <option value="LAB">Lab</option>
-                    <option value="TUTORIAL">Tutorial</option>
-                    <option value="ELECTIVE">Elective</option>
-                  </SelectField>
-                  <div className="flex items-end gap-1.5">
-                    <div className="min-w-0 flex-1">
-                      <InputField
-                        label="Room"
-                        value={draft.room}
-                        onChange={(e) => updateDraft(idx, { room: e.target.value })}
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      aria-label={`Remove ${draft.subjectName || 'entry'}`}
-                      onClick={() => removeDraft(idx)}
-                      className="mb-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] text-muted transition-colors duration-120 hover:bg-danger-bg hover:text-danger"
+                  return (
+                    <div
+                      key={idx}
+                      className={`overflow-hidden rounded-[20px] border transition-colors ${
+                        hasError
+                          ? 'border-danger/40 bg-danger-bg/20'
+                          : draft.isUncertain
+                            ? 'border-warning/40 bg-warning-bg/25'
+                            : 'border-border-subtle bg-surface'
+                      }`}
                     >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-              );
-            })}
+                      {/* Compact Scannable Summary Header */}
+                      <div className="flex items-start justify-between gap-2 p-3.5">
+                        <button
+                          type="button"
+                          onClick={toggleExpand}
+                          aria-expanded={isExpanded}
+                          className="min-w-0 flex-1 cursor-pointer space-y-1.5 text-left"
+                        >
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge tone={needsAttention ? (hasError ? 'danger' : 'warning') : 'accent'}>
+                              {dayName(draft.dayOfWeek, true)}
+                            </Badge>
+                            <span className="font-mono-data inline-flex items-center gap-1 text-[11.5px] font-semibold text-ink-secondary tabular-nums-data">
+                              <Clock className="h-3 w-3 text-muted" />
+                              {minsToTime(draft.startTimeMinutes)} – {minsToTime(draft.endTimeMinutes)}
+                            </span>
+                            <Badge tone={draft.sessionType === 'LAB' ? 'clay' : 'neutral'}>
+                              {draft.sessionType}
+                            </Badge>
+                          </div>
+
+                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                            <span className="font-display text-[15px] font-semibold text-ink">
+                              {draft.subjectName.trim() || 'Untitled Class'}
+                            </span>
+                            {draft.subjectCode && (
+                              <span className="font-mono-data text-[11px] text-muted">
+                                {draft.subjectCode}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 text-[11.5px] text-muted">
+                            <span className="inline-flex items-center gap-1">
+                              <MapPin className="h-3 w-3" />
+                              {draft.room.trim() || 'No room'}
+                            </span>
+                            {missingSubject && <Badge tone="danger">Subject required</Badge>}
+                            {hasInvalidTime && <Badge tone="danger">Invalid time</Badge>}
+                            {draft.isUncertain && (
+                              <Badge tone="warning">
+                                {draft.uncertaintyReason || 'Needs review'}
+                              </Badge>
+                            )}
+                            {!missingSubject && missingRoom && !hasError && (
+                              <Badge tone="neutral">Missing room</Badge>
+                            )}
+                          </div>
+                        </button>
+
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={toggleExpand}
+                            aria-label={isExpanded ? 'Collapse class editor' : 'Edit class'}
+                            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
+                          >
+                            {isExpanded ? (
+                              <ChevronUp className="h-4 w-4" />
+                            ) : (
+                              <Pencil className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${draft.subjectName || 'entry'}`}
+                            onClick={() => removeDraft(idx)}
+                            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-danger-bg hover:text-danger"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Spacious Mobile-Friendly Edit Form (Expanded) */}
+                      {isExpanded && (
+                        <div className="space-y-3 border-t border-border-subtle bg-subtle/40 p-3.5">
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                            <InputField
+                              label="Code"
+                              value={draft.subjectCode}
+                              placeholder="e.g. CS301"
+                              onChange={(e) => updateDraft(idx, { subjectCode: e.target.value })}
+                            />
+                            <div className="sm:col-span-2">
+                              <InputField
+                                label="Subject Name"
+                                value={draft.subjectName}
+                                placeholder="e.g. Data Structures"
+                                onChange={(e) => updateDraft(idx, { subjectName: e.target.value })}
+                              />
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-3">
+                            <SelectField
+                              label="Day"
+                              value={draft.dayOfWeek}
+                              onChange={(e) => updateDraft(idx, { dayOfWeek: Number(e.target.value) })}
+                            >
+                              {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+                                <option key={d} value={d}>
+                                  {dayName(d)}
+                                </option>
+                              ))}
+                            </SelectField>
+                            <SelectField
+                              label="Type"
+                              value={draft.sessionType}
+                              onChange={(e) =>
+                                updateDraft(idx, { sessionType: e.target.value as SessionType })
+                              }
+                            >
+                              <option value="LECTURE">Lecture</option>
+                              <option value="LAB">Lab</option>
+                              <option value="TUTORIAL">Tutorial</option>
+                              <option value="ELECTIVE">Elective</option>
+                            </SelectField>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-3">
+                            <InputField
+                              label="Start Time"
+                              type="time"
+                              value={minsToTime(draft.startTimeMinutes)}
+                              onChange={(e) =>
+                                updateDraft(idx, { startTimeMinutes: timeToMins(e.target.value) })
+                              }
+                            />
+                            <InputField
+                              label="End Time"
+                              type="time"
+                              value={minsToTime(draft.endTimeMinutes)}
+                              onChange={(e) =>
+                                updateDraft(idx, { endTimeMinutes: timeToMins(e.target.value) })
+                              }
+                            />
+                          </div>
+
+                          <InputField
+                            label="Room / Lab"
+                            value={draft.room}
+                            placeholder="e.g. LH-204"
+                            onChange={(e) => updateDraft(idx, { room: e.target.value })}
+                          />
+
+                          <div className="flex justify-end pt-1">
+                            <Button size="sm" variant="secondary" onClick={toggleExpand}>
+                              <ChevronDown className="h-3.5 w-3.5 rotate-180" /> Done Editing
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>

@@ -659,12 +659,12 @@ export function SettingsRow({
   );
 }
 
-/* Warm editorial subject identity markers */
+/* Non-green editorial subject identity markers harmonizing with SEMLY brand */
 export const SUBJECT_ACCENT_HEX = [
-  '#4D5E37', // olive
-  '#2D556B', // slate blue
-  '#8A4F37', // clay
-  '#6B5368', // muted plum
-  '#8C6D2E', // warm ochre
-  '#285F42', // pine
+  '#C9522D', // burnt coral
+  '#365678', // slate blue
+  '#A66E1E', // warm amber
+  '#7A4E6D', // muted plum
+  '#1F7A70', // deep teal
+  '#5C6678', // cool graphite
 ];

@@ -1,0 +1,32 @@
+name: Validate Update Manifest
+
+on:
+  push:
+    paths:
+      - 'config.json'
+  pull_request:
+    paths:
+      - 'config.json'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Validate config.json schema
+        run: |
+          node -e "
+            const fs = require('fs');
+            const data = JSON.parse(fs.readFileSync('config.json', 'utf8'));
+            const errors = [];
+            if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(data.latestVersion || '')) errors.push('latestVersion must be semver');
+            if (!Number.isInteger(data.versionCode) || data.versionCode < 1) errors.push('versionCode must be positive int');
+            if (!Number.isInteger(data.minimumSupportedVersionCode) || data.minimumSupportedVersionCode < 1 || data.minimumSupportedVersionCode > data.versionCode) errors.push('minimumSupportedVersionCode invalid');
+            if (typeof data.downloadUrl !== 'string' || !data.downloadUrl.startsWith('https://')) errors.push('downloadUrl must be HTTPS');
+            if (typeof data.sha256 !== 'string' || !/^[a-fA-F0-9]{64}$/.test(data.sha256)) errors.push('sha256 must be 64 hex characters (replace placeholder before release)');
+            if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
+            console.log('config.json is valid:', data.latestVersion, 'versionCode=' + data.versionCode);
+          "

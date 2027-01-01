@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".\semly readme logo.png" alt="SEMLY Logo" width="596" />
+<img src="./docs/assets/semly-readme-logo.png" alt="SEMLY Logo" width="596" />
 
 **Local-first student productivity platform for academic timetables, deterministic attendance tracking, academic calendars, and college mess management.**
 
@@ -40,7 +40,8 @@ Unlike cloud-only planners that break in lecture halls with poor signal or deleg
 | **Attendance Engine** | Independent subject-wise tracking with a configurable eligibility threshold (default **75%**). Separates **physical attendance** from **institutionally credited attendance**, supports multi-period session weights (e.g., 2-period labs), tracks **Theory** and **Laboratory** attendance independently per subject, keeps a correction audit trail, and surfaces incomplete check-in days without auto-marking absences. |
 | **Mess Management** | Separate workflow for Breakfast, Lunch, Snacks, and Dinner. Today and weekly views, AI menu extraction with editable preview, manual dish/timing editing, favourite dish tagging, and automatic matching against upcoming meals. |
 | **Notifications** | Two selectable modes powered by Capacitor Local Notifications on native devices: **`MORNING_DIGEST`** (one quiet daily summary generated from the saved timetable and mess menu, respecting holidays/cancellations) or **`INDIVIDUAL_REMINDERS`** (configurable `5/10/15/30 min` lead times before classes and meals). Silent mode is enabled by default. |
-| **Profile, Auth & Support** | Academic year (`YYYY–YYYY`) and semester (`Semester 1–8`) setup, inline authentication modal with strict 12+ character password policy, bidirectional cloud sync status & conflict resolution, theme switcher (`System / Light / Dark`), contextual onboarding tip reset, and a built-in **Report an Issue** form delivered securely via Resend. |
+| **Profile, Auth & Support** | Academic year (`YYYY–YYYY`) and semester (`Semester 1–8`) setup, visual onboarding carousel (`OnboardingCarousel.tsx`), inline authentication modal with strict 12+ character password policy, bidirectional cloud sync status & conflict resolution, theme switcher (`System / Light / Dark`), contextual onboarding tip reset, and a built-in **Report an Issue** form delivered securely via Resend. |
+| **Android In-App Updates** | Custom Capacitor Android APK self-update checker (`AppUpdatePlugin.java` + `appUpdateService.ts`) that strictly validates remote `config.json` via Zod, compares authoritative Android `versionCode`, enforces HTTPS download URLs and SHA-256 digest checks, supports optional or mandatory releases via `UpdateBottomSheet.tsx`, and runs a GitHub Actions manifest validator on every `config.json` change. |
 
 ---
 
@@ -170,7 +171,7 @@ Given target threshold $T \in (0, 1)$ (default $T = 0.75$), eligible conducted u
 | **Frontend** | React 19, TypeScript 5.8, Vite 6, Tailwind CSS 4 (`@tailwindcss/vite`), Lucide Icons, `clsx`, `tailwind-merge` |
 | **State & Validation** | React Context store (`useSemlyStore`), Zod v4 (client) / Zod v3 (Deno Edge Function) |
 | **Local Storage** | IndexedDB (`idb` v8) for Web/PWA, `@capacitor-community/sqlite` v7 & `@capacitor/filesystem` v7 for Native |
-| **Cross-Platform / PWA** | Capacitor 7 (`@capacitor/core`, `@capacitor/android`, `@capacitor/local-notifications`), `vite-plugin-pwa` (Workbox `generateSW`) |
+| **Cross-Platform / PWA** | Capacitor 7 (`@capacitor/core`, `@capacitor/android`, `@capacitor/local-notifications`, `@capawesome/capacitor-live-update`), `vite-plugin-pwa` (Workbox `generateSW`) |
 | **Backend & AI** | Supabase (`@supabase/supabase-js` v2, PostgreSQL, RLS, Auth, Deno Edge Functions), Gemini Flash / OpenRouter / Groq, `tesseract.js` v7 |
 | **Email** | Resend (support/bug reports), Brevo SMTP (password recovery) |
 | **Testing & Tooling** | Vitest v3, `fake-indexeddb`, TypeScript strict checks (`tsc --noEmit`), Vercel hosting |
@@ -184,12 +185,14 @@ semly/
 ├── src/
 │   ├── components/            # Shared UI & modals
 │   │   ├── ui/Primitives.tsx  # Design system components (Card, Button, Modal, Badge, etc.)
+│   │   ├── AppUpdateProvider.tsx      # Android APK update lifecycle provider
 │   │   ├── AuthModal.tsx      # Inline Sign In / Sign Up / Reset Password modal
 │   │   ├── ContextualTip.tsx  # Dismissible first-time guidance tips
 │   │   ├── DocumentPreviewViewer.tsx  # Local-first zoomable image & PDF viewer
-│   │   ├── OnboardingCarousel.tsx
+│   │   ├── OnboardingCarousel.tsx     # First-run visual feature carousel
 │   │   ├── PasswordRecovery.tsx       # PASSWORD_RECOVERY listener modal
-│   │   └── SupportModal.tsx   # Report an Issue form -> support-report Edge Function
+│   │   ├── SupportModal.tsx   # Report an Issue form -> support-report Edge Function
+│   │   └── UpdateBottomSheet.tsx      # Optional / mandatory Android update sheet
 │   ├── database/              # Local-first persistence layer
 │   │   ├── index.ts           # Platform-aware adapter factory
 │   │   ├── storage.ts         # SemlyStorageAdapter interface
@@ -212,6 +215,17 @@ semly/
 │   ├── styles/index.css       # Light/dark tokens, bundled local fonts, elevation & radii
 │   ├── types/semly.ts         # Core TypeScript domain contracts
 │   └── utils/                 # Date keys, academic year/semester options, password policy
+├── .github/workflows/
+│   └── validate-update-manifest.yml  # CI schema validator for config.json
+├── android/                   # Native Capacitor Android project (incl. AppUpdatePlugin.java)
+├── docs/                      # Design guides & branding assets
+│   ├── assets/                # SEMLY README & brand logos
+│   ├── SEMLY-Comprehensive-Design-Audit.md
+│   └── SEMLY-Visual-Identity-Guide.md
+├── public/
+│   ├── carousel/              # Optimized WebP onboarding slides (slide-0..5.webp)
+│   ├── fonts/                 # Bundled local TTF fonts
+│   └── icons/                 # PWA manifest icons
 ├── supabase/
 │   ├── config.toml            # Edge function & auth recovery template config
 │   ├── email-templates/       # Branded HTML & plain-text password reset templates
@@ -220,6 +234,7 @@ semly/
 │   │   └── support-report/    # Resend-powered issue reporting Edge Function
 │   └── migrations/            # 5 non-destructive, reproducible SQL migrations
 ├── capacitor.config.ts        # Capacitor app config (com.semly.app)
+├── config.json                # Remote Android APK update manifest
 ├── vercel.json                # SPA rewrites & security/SW headers
 ├── vite.config.ts             # Vite + Tailwind v4 + PWA manifest & Workbox config
 └── package.json
@@ -243,7 +258,7 @@ All cloud schema changes are tracked reproducibly under [`supabase/migrations/`]
 
 ## Design System
 
-SEMLY's visual identity is documented in [SEMLY-Visual-Identity-Guide.md](./SEMLY-Visual-Identity-Guide.md) and [SEMLY-Comprehensive-Design-Audit.md](./SEMLY-Comprehensive-Design-Audit.md), implemented as CSS custom properties in [src/styles/index.css](./src/styles/index.css):
+SEMLY's visual identity is documented in [SEMLY-Visual-Identity-Guide.md](./docs/SEMLY-Visual-Identity-Guide.md) and [SEMLY-Comprehensive-Design-Audit.md](./docs/SEMLY-Comprehensive-Design-Audit.md), implemented as CSS custom properties in [src/styles/index.css](./src/styles/index.css):
 
 - **Light / Dark Palette:** Warm paper canvas (`#F4F2EB` light / `#151712` dark), elevated ivory surfaces (`#FFFEFA` / `#22251D`), olive-sage primary accent (`#4D5E37`), and terracotta-clay secondary accent (`#8A4F37`).
 - **Locally Bundled Typography:** `Space Grotesk` (display & headings), `Plus Jakarta Sans` (UI & body), and `JetBrains Mono` (tabular timestamps, codes, and percentages).
@@ -277,6 +292,10 @@ cp .env.example .env.local
 ```env
 VITE_SUPABASE_URL=https://your-project-ref.supabase.co
 VITE_SUPABASE_ANON_KEY=your-public-anon-key
+
+# Optional: Custom HTTPS URL for the Android APK update manifest
+# Defaults to https://raw.githubusercontent.com/MujahidKalanthar/semly/main/config.json
+# VITE_UPDATE_MANIFEST_URL=
 ```
 
 > **Never** place `SUPABASE_SERVICE_ROLE_KEY`, AI provider keys, `RESEND_API_KEY`, or SMTP passwords in `.env.local` or any `VITE_*` variable.
@@ -340,12 +359,15 @@ Import the repository into Vercel. [vercel.json](./vercel.json) is preconfigured
 
 ### Android Packaging (Capacitor)
 
+The native `android/` project is already initialized and checked into this repository (including `AppUpdatePlugin.java` for in-app updates):
+
 ```bash
 npm run build
-npx cap add android   # first time only
 npm run cap:sync
 npx cap open android
 ```
+
+Before publishing a GitHub Release APK, update [`config.json`](./config.json) with the matching `latestVersion`, `versionCode`, HTTPS `downloadUrl`, and the real 64-character lowercase `sha256` checksum of the release APK (validated automatically by `.github/workflows/validate-update-manifest.yml`).
 
 ---
 
@@ -360,14 +382,13 @@ The test suite runs with **Vitest** and `fake-indexeddb`, covering storage persi
 | `src/domain/messMatcher.test.ts` | Favourite dish matching across meal schedules |
 | `src/domain/journeys.test.ts` | Integrated multi-step student domain journeys |
 | `src/services/aiValidation.test.ts` | Zod schema validation for AI timetable & mess responses |
+| `src/services/appUpdateService.test.ts` | Manifest Zod validation, semver/SHA-256 checks & Android update logic |
 | `src/services/notificationService.test.ts` | Morning digest content generation & holiday/cancellation suppression |
 | `src/utils/passwordPolicy.test.ts` | 12+ character multi-class password policy rules |
 
 ```bash
 npm test
 ```
-
-Latest verified suite: **7 test files passed (17 tests)** alongside clean `npm run lint` and `npm run build`.
 
 ---
 

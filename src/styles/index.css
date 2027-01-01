@@ -24,59 +24,62 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================================
-   SEMLY Material Design 3 Tokens — Warm Editorial Android Identity
-   Preserves existing .dark class switching & brand palette while establishing
-   consistent elevation, surfaces, radii, spacing, and motion tokens.
+   SEMLY Material Design 3 Tokens — Clean Neutral + Burnt Coral Identity
+   Harmonizes with the official SEMLY logo mark (cobalt, coral-orange, amber).
+   Single .dark class controls theme switching.
    ============================================================================ */
 :root {
   color-scheme: light;
-  --color-bg-canvas: #f4f2eb;
-  --color-bg-subtle: #ebe8de;
-  --color-bg-sunken: #e5e1d5;
-  --color-bg-surface: #fffefa;
+  --color-bg-canvas: #f6f7f9;
+  --color-bg-subtle: #edeff3;
+  --color-bg-sunken: #e5e8ee;
+  --color-bg-surface: #ffffff;
   --color-bg-raised: #ffffff;
 
-  --color-text-primary: #252720;
-  --color-text-secondary: #505348;
-  --color-text-muted: #696c60;
+  --color-text-primary: #151821;
+  --color-text-secondary: #4a505e;
+  --color-text-muted: #676e7d;
   --color-text-on-accent: #ffffff;
 
-  --color-border-subtle: #e4e0d4;
-  --color-border-default: #d2cebf;
-  --color-border-control: #8b897b;
+  --color-border-subtle: #e4e7ed;
+  --color-border-default: #cfd4de;
+  --color-border-control: #8d95a5;
 
-  --color-accent-solid: #4d5e37;
-  --color-accent-solid-hover: #3f4e2c;
-  --color-accent-subtle: #e5eadb;
-  --color-accent-text: #3a4a28;
+  /* Distinctive Burnt Coral / Terracotta primary accent */
+  --color-accent-solid: #c9522d;
+  --color-accent-solid-hover: #b34523;
+  --color-accent-subtle: #fbece7;
+  --color-accent-text: #a53d1e;
 
-  --color-accent-secondary-text: #8a4f37;
-  --color-accent-secondary-subtle: #f4e8e0;
+  /* Calm Slate secondary accent */
+  --color-accent-secondary-text: #365678;
+  --color-accent-secondary-subtle: #e9f0f7;
 
-  --color-success-text: #285f42;
-  --color-success-bg: #e1efe4;
-  --color-warning-text: #72520e;
-  --color-warning-bg: #f6ecd0;
-  --color-danger-text: #8b3630;
-  --color-danger-bg: #f6e4e0;
-  --color-info-text: #2d556b;
-  --color-info-bg: #e1edf1;
-  --color-neutral-status-text: #505348;
-  --color-neutral-status-bg: #ebe8de;
+  /* Semantic status colors (clean, muted, accessible) */
+  --color-success-text: #116b5d;
+  --color-success-bg: #e2f3ef;
+  --color-warning-text: #8f5700;
+  --color-warning-bg: #fcf0d8;
+  --color-danger-text: #b42d2d;
+  --color-danger-bg: #fce8e8;
+  --color-info-text: #2a5b84;
+  --color-info-bg: #e6eff7;
+  --color-neutral-status-text: #4a505e;
+  --color-neutral-status-bg: #edeff3;
 
-  /* M3 Tinted Soft Card Surfaces (for horizontal quick cards & icon badges) */
-  --color-tint-sage: #e8eee0;
-  --color-tint-clay: #f5e9e1;
-  --color-tint-sky: #e4eef2;
-  --color-tint-amber: #f5ecd5;
+  /* M3 Tinted Soft Card Surfaces */
+  --color-tint-accent: #fdf0eb;
+  --color-tint-clay: #edf2f8;
+  --color-tint-sky: #e9f2f7;
+  --color-tint-amber: #fcf3e1;
 
   /* M3 Elevation Shadows */
-  --shadow-card: 0 2px 10px rgba(37, 39, 32, 0.045), 0 1px 2px rgba(37, 39, 32, 0.03);
-  --shadow-card-hover: 0 6px 20px rgba(37, 39, 32, 0.075), 0 2px 6px rgba(37, 39, 32, 0.04);
-  --shadow-hero: 0 12px 30px rgba(77, 94, 55, 0.24), 0 4px 10px rgba(77, 94, 55, 0.12);
-  --shadow-dock: 0 10px 32px rgba(37, 39, 32, 0.12), 0 2px 8px rgba(37, 39, 32, 0.06);
-  --shadow-sheet: 0 -8px 40px rgba(25, 27, 22, 0.18);
-  --shadow-dialog: 0 16px 48px rgba(25, 27, 22, 0.22);
+  --shadow-card: 0 2px 10px rgba(21, 24, 33, 0.045), 0 1px 2px rgba(21, 24, 33, 0.03);
+  --shadow-card-hover: 0 6px 20px rgba(21, 24, 33, 0.08), 0 2px 6px rgba(21, 24, 33, 0.04);
+  --shadow-hero: 0 12px 30px rgba(201, 82, 45, 0.22), 0 4px 10px rgba(201, 82, 45, 0.12);
+  --shadow-dock: 0 10px 32px rgba(21, 24, 33, 0.12), 0 2px 8px rgba(21, 24, 33, 0.06);
+  --shadow-sheet: 0 -8px 40px rgba(15, 18, 25, 0.18);
+  --shadow-dialog: 0 16px 48px rgba(15, 18, 25, 0.22);
 
   /* Shape & Corner System */
   --radius-control: 16px;
@@ -88,53 +91,56 @@
 
 .dark {
   color-scheme: dark;
-  --color-bg-canvas: #151712;
-  --color-bg-subtle: #1e211a;
-  --color-bg-sunken: #11130f;
-  --color-bg-surface: #22251d;
-  --color-bg-raised: #2a2e24;
+  --color-bg-canvas: #0b0d10;
+  --color-bg-subtle: #14171c;
+  --color-bg-sunken: #07080a;
+  --color-bg-surface: #12151a;
+  --color-bg-raised: #1a1e25;
 
-  --color-text-primary: #f2f0e6;
-  --color-text-secondary: #cbc9ba;
-  --color-text-muted: #9f9f8e;
-  --color-text-on-accent: #1c2215;
+  --color-text-primary: #f2f4f8;
+  --color-text-secondary: #bcc2ce;
+  --color-text-muted: #8c94a5;
+  --color-text-on-accent: #180c08;
 
-  --color-border-subtle: #31352a;
-  --color-border-default: #3f4437;
-  --color-border-control: #6e7363;
+  --color-border-subtle: #232832;
+  --color-border-default: #303744;
+  --color-border-control: #5d6677;
 
-  --color-accent-solid: #b7c795;
-  --color-accent-solid-hover: #c6d4aa;
-  --color-accent-subtle: #303727;
-  --color-accent-text: #cfddb3;
+  /* Crisp Coral-Amber primary accent in dark mode */
+  --color-accent-solid: #ef835e;
+  --color-accent-solid-hover: #f49777;
+  --color-accent-subtle: #2e1d18;
+  --color-accent-text: #f7a285;
 
-  --color-accent-secondary-text: #dda588;
-  --color-accent-secondary-subtle: #3a2a23;
+  /* Slate-Blue secondary accent in dark mode */
+  --color-accent-secondary-text: #94b8de;
+  --color-accent-secondary-subtle: #192431;
 
-  --color-success-text: #a5d1a7;
-  --color-success-bg: #243628;
-  --color-warning-text: #ecc976;
-  --color-warning-bg: #3d321c;
-  --color-danger-text: #e8a29c;
-  --color-danger-bg: #3f2826;
-  --color-info-text: #a1c7da;
-  --color-info-bg: #23353d;
-  --color-neutral-status-text: #cbc9ba;
-  --color-neutral-status-bg: #2e3228;
+  /* Semantic status colors in dark mode */
+  --color-success-text: #5ed0bc;
+  --color-success-bg: #122926;
+  --color-warning-text: #f0bc5e;
+  --color-warning-bg: #2e2412;
+  --color-danger-text: #f08a8a;
+  --color-danger-bg: #321919;
+  --color-info-text: #8ec0ea;
+  --color-info-bg: #162533;
+  --color-neutral-status-text: #bcc2ce;
+  --color-neutral-status-bg: #1e232c;
 
   /* M3 Tinted Dark Card Surfaces */
-  --color-tint-sage: #293022;
-  --color-tint-clay: #332721;
-  --color-tint-sky: #222e35;
-  --color-tint-amber: #332c1d;
+  --color-tint-accent: #241916;
+  --color-tint-clay: #17202b;
+  --color-tint-sky: #16222c;
+  --color-tint-amber: #262014;
 
-  /* M3 Elevation Shadows (Dark mode uses crisp hairlines + subtle deep shadows) */
-  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.28);
-  --shadow-card-hover: 0 6px 24px rgba(0, 0, 0, 0.36);
-  --shadow-hero: 0 12px 32px rgba(0, 0, 0, 0.42);
-  --shadow-dock: 0 12px 36px rgba(0, 0, 0, 0.52);
-  --shadow-sheet: 0 -10px 44px rgba(0, 0, 0, 0.55);
-  --shadow-dialog: 0 18px 54px rgba(0, 0, 0, 0.58);
+  /* M3 Elevation Shadows (crisp hairlines + deep subtle shadows) */
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.34);
+  --shadow-card-hover: 0 6px 24px rgba(0, 0, 0, 0.45);
+  --shadow-hero: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-dock: 0 12px 36px rgba(0, 0, 0, 0.6);
+  --shadow-sheet: 0 -10px 44px rgba(0, 0, 0, 0.62);
+  --shadow-dialog: 0 18px 54px rgba(0, 0, 0, 0.65);
 }
 
 @theme inline {
@@ -176,7 +182,7 @@
   --color-neutral-status: var(--color-neutral-status-text);
   --color-neutral-status-bg: var(--color-neutral-status-bg);
 
-  --color-tint-sage: var(--color-tint-sage);
+  --color-tint-accent: var(--color-tint-accent);
   --color-tint-clay: var(--color-tint-clay);
   --color-tint-sky: var(--color-tint-sky);
   --color-tint-amber: var(--color-tint-amber);
@@ -244,7 +250,7 @@ h3,
 
 /* Native dialog backdrop with soft Android scrim */
 dialog::backdrop {
-  background-color: rgba(17, 19, 15, 0.56);
+  background-color: rgba(7, 8, 10, 0.62);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
